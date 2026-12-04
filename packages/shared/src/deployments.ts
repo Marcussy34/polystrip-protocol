@@ -29,6 +29,8 @@ export interface PolyStripDeployments {
   solverAgent: Address;
   trader: Address;
   utilizationFeeHook?: Address;
+  v4LiquidityRouter?: Address;
+  v4SwapRouter?: Address;
 }
 
 export function loadDeployments(customPath?: string): PolyStripDeployments {

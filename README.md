@@ -96,6 +96,13 @@ POLYGON_ARCHIVE_RPC=https://polygon.drpc.org forge test --match-path "test/fork/
 
 > **Note on Anvil default keys:** On Polygon Mainnet, Anvil's default test accounts carry live EIP-7702 sweeper-bot delegation code that rejects ERC-1155 `onERC1155BatchReceived` callbacks. `scripts/deploy-fork.sh` clears their code via `anvil_setCode <addr> 0x`, which persists in `anvil-state.json`.
 
+## Uniswap v4 Integration (`Build with Uniswap`)
+
+- **Dynamic-fee hook:** [`contracts/src/hooks/UtilizationFeeHook.sol`](./contracts/src/hooks/UtilizationFeeHook.sol) (lines `23–78`: piecewise-linear utilization fee curve `0.05% → 1.00% → 5.00%` + `beforeSwap` returning `fee | LPFeeLibrary.OVERRIDE_FEE_FLAG`)
+- **CREATE2 `HookMiner` deployment & `sPolyUSDC / USDC.e` pool initialization:** [`contracts/script/DeployFork.s.sol`](./contracts/script/DeployFork.s.sol) (lines `85–152`, targeting Polygon `PoolManager` `0x67366782805870060151383F4BbFF9daB53e5cD6`)
+- **Polygon fork swap verification (`HOOK-1`):** [`contracts/test/fork/UtilizationFeeHook.t.sol`](./contracts/test/fork/UtilizationFeeHook.t.sol) (`test_HookFeeTracksUtilization`)
+- **Developer feedback:** [`FEEDBACK.md`](./FEEDBACK.md)
+
 ## AI Usage Disclosure
 
 Per ETHGlobal rules, all planning specifications ([PRD.md](./PRD.md), [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md), [frontend_handoff.md](./frontend_handoff.md)) are committed in this repository. AI coding assistants were used to assist with spec drafting, Solidity contract scaffolding, Foundry test generation, agent runtime scripts, and frontend UI components, with human review and onchain fork verification at every step.

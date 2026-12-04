@@ -80,3 +80,11 @@ export const UNWIND_ROUTER_ABI = parseAbi([
   "function cancelIntent(uint256 nonce)",
   "function isNonceUsed(address trader, uint256 nonce) view returns (bool)",
 ]);
+
+export const UTILIZATION_FEE_HOOK_ABI = parseAbi([
+  "function getDynamicFee() view returns (uint24)",
+  "function computeFeeForUtilization(uint256 utilBps) pure returns (uint24)",
+  "function BASE_FEE() view returns (uint24)",
+  "function KINK_FEE() view returns (uint24)",
+  "function MAX_HOOK_FEE() view returns (uint24)",
+]);
