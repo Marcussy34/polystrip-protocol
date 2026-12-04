@@ -1,0 +1,51 @@
+{
+  "forkBlock": 98393649,
+  "adapter": "0x65070BE91477460D8A7AeEb94ef92fe056C2f2A7",
+  "creator": "0xAC9930b2AE455a671b62dE86876A7e8587825294",
+  "markets": [
+    {
+      "id": "eth-dec4-1600",
+      "title": "Will the price of Ethereum be above $1,600 on December 4?",
+      "conditionId": "0x47026710169d42bf8441818f602fb7a22cb2315c0176ac244bfa67b4a29f7327",
+      "questionId": "0x3d36b89b7c81379bb1e98b90248eb9fe19d9e35bc74a31d8f35114acaf7920db",
+      "version": "v1",
+      "asset": "ETH",
+      "strike": 1600,
+      "closeDate": "2026-12-04",
+      "expectedEndUnix": 1796403600
+    },
+    {
+      "id": "eth-dec4-1700",
+      "title": "Will the price of Ethereum be above $1,700 on December 4?",
+      "conditionId": "0xaa351d6332dc6833e13c64a78b6fea1872e8af06eb1cd31f5db5575529e57aba",
+      "questionId": "0x73baf14d38c39cb7858def7ad480134539dabfc3ba5ff34af98aa04610b6104f",
+      "version": "v1",
+      "asset": "ETH",
+      "strike": 1700,
+      "closeDate": "2026-12-04",
+      "expectedEndUnix": 1796403600
+    },
+    {
+      "id": "eth-dec4-1800",
+      "title": "Will the price of Ethereum be above $1,800 on December 4?",
+      "conditionId": "0x6147c5711c6558bbf8accffacdf89710d99016580b91c3eb6c54f17f7fced265",
+      "questionId": "0xfd31ff0a2461917f1cc01a2617b184f895a6ffed3b7fad0f89353eef6fad80cb",
+      "version": "v1",
+      "asset": "ETH",
+      "strike": 1800,
+      "closeDate": "2026-12-04",
+      "expectedEndUnix": 1796403600
+    },
+    {
+      "id": "eth-dec5-1800-trap",
+      "title": "Will the price of Ethereum be above $1,800 on December 5?",
+      "conditionId": "0x526588bc402782c0a274ba3c78b32a2a9116598689bb1794ff5d46deea6afec4",
+      "questionId": "0x776b225c49c83372fc093499adfb5220046cdb92035d0e19e28f40215b55c365",
+      "version": "v1",
+      "asset": "ETH",
+      "strike": 1800,
+      "closeDate": "2026-12-05",
+      "expectedEndUnix": 1796490000
+    }
+  ]
+}

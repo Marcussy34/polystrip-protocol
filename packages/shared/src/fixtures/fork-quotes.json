@@ -1,0 +1,35 @@
+{
+  "snapshotBlock": 98393649,
+  "ethSpotUsd": 1522.38,
+  "feeSchedule": {
+    "rate": 0.01,
+    "exponent": 1,
+    "takerOnly": true
+  },
+  "pairs": {
+    "eth-dec4-1800=>eth-dec4-1600": {
+      "conditionIdA": "0x6147c5711c6558bbf8accffacdf89710d99016580b91c3eb6c54f17f7fced265",
+      "conditionIdB": "0x47026710169d42bf8441818f602fb7a22cb2315c0176ac244bfa67b4a29f7327",
+      "askYesB": 200000,
+      "askNoA": 990000,
+      "bidYesB": 190000,
+      "bidNoA": 980000
+    },
+    "eth-dec4-1700=>eth-dec4-1600": {
+      "conditionIdA": "0xaa351d6332dc6833e13c64a78b6fea1872e8af06eb1cd31f5db5575529e57aba",
+      "conditionIdB": "0x47026710169d42bf8441818f602fb7a22cb2315c0176ac244bfa67b4a29f7327",
+      "askYesB": 200000,
+      "askNoA": 967000,
+      "bidYesB": 190000,
+      "bidNoA": 946000
+    },
+    "eth-dec4-1800=>eth-dec4-1700": {
+      "conditionIdA": "0x6147c5711c6558bbf8accffacdf89710d99016580b91c3eb6c54f17f7fced265",
+      "conditionIdB": "0xaa351d6332dc6833e13c64a78b6fea1872e8af06eb1cd31f5db5575529e57aba",
+      "askYesB": 54000,
+      "askNoA": 990000,
+      "bidYesB": 48000,
+      "bidNoA": 980000
+    }
+  }
+}
