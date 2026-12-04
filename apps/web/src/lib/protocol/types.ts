@@ -1,0 +1,183 @@
+import type { Address, Hex } from 'viem';
+import type { Payouts, StripPreview } from '@shared/math';
+
+export type EdgeState = 'PROPOSED' | 'CHALLENGED' | 'ACTIVE' | 'REJECTED' | 'FROZEN' | 'SETTLED';
+export type Source = 'onchain' | 'fixture' | 'event';
+export type Mode = 'mock' | 'fork';
+
+export interface Leg {
+  key: string;
+  questionId: Hex;
+  conditionId: Hex;
+  adapter: Address;
+  ancillaryData: string;
+}
+
+export interface Edge {
+  id: Hex;
+  pairId: string;
+  /** Pair whose quotes price this edge (differs only for the careless duplicate). */
+  quotePairId: string;
+  asset: string;
+  label: string;
+  /** "A ⇒ B" in plain words. */
+  plain: string;
+  legA: Leg;
+  legB: Leg;
+  proposer: Address;
+  state: EdgeState;
+  warmupEnd: number;
+  maxCapacityUsdc: bigint;
+  usedCapacityUsdc: bigint;
+  bond: bigint;
+  evidenceHash?: Hex;
+}
+
+export interface Quote {
+  pairId: string;
+  label: string;
+  askYesB: bigint;
+  askNoA: bigint;
+  tMax: bigint;
+  source: Source;
+}
+
+export interface MarketParams {
+  now: bigint;
+  rAnnualBps: bigint;
+  feeBps: bigint;
+  solverFeeBps: bigint;
+  block: number;
+}
+
+export interface TxRef {
+  label: string;
+  hash: string; // mock hashes are prefixed `mock:`
+  block: number;
+}
+
+export interface ProtocolEvent {
+  block: number;
+  ts: number;
+  name: string;
+  args: Record<string, string>;
+  tx: string;
+}
+
+export interface Witness {
+  schema: 'polystrip.witness.v1';
+  edgeId: Hex;
+  trapClass: 'DATE_MISMATCH';
+  legs: Record<'A' | 'B', { questionId: Hex; resolvesAt: string }>;
+  counterexample: { world: string; A: 'YES' | 'NO'; B: 'YES' | 'NO'; implicationHolds: boolean };
+  witnessHash: Hex;
+}
+
+export interface BondReadout {
+  proposer: Address;
+  hunter: Address;
+  proposerDelta: bigint;
+  hunterDelta: bigint;
+  txs: TxRef[];
+}
+
+export interface AuditView {
+  edgeId: Hex;
+  witness?: Witness;
+  bond?: BondReadout;
+}
+
+export interface Balances {
+  usdc: bigint;
+  native: bigint; // wei
+  pSpread: Record<string, bigint>; // by edgeId
+  yesB: Record<string, bigint>;
+  noA: Record<string, bigint>;
+}
+
+export interface VaultState {
+  seniorAssets: bigint;
+  juniorAssets: bigint;
+  idleUsdc: bigint;
+  totalOutstandingPar: bigint;
+  utilizationBps: bigint;
+  seniorSharePrice: bigint; // convertToAssets(1e6), 6-dp
+  juniorSharePrice: bigint;
+}
+
+export interface AgentInfo {
+  role: 'discovery' | 'hunter' | 'solver';
+  address: Address;
+  usdc: bigint;
+  bondsStaked: bigint;
+  earned: bigint;
+  intentsFilled: number;
+}
+
+export interface LendingState {
+  ltvBps: bigint;
+  isLiquidated: boolean;
+  collateralValue: bigint;
+}
+
+export interface LegResolution {
+  A?: Payouts;
+  B?: Payouts;
+  settled: boolean;
+  claimed?: bigint;
+}
+
+export interface UnwindResult {
+  tx: TxRef;
+  usdcOut: bigint;
+  nativeBefore: bigint;
+  nativeAfter: bigint;
+}
+
+export interface HookStatus {
+  utilizationBps: bigint;
+  feePips: number; // 500 = 0.05%, 10000 = 1.00%, 50000 = 5.00%
+  hookAddress: Address;
+  poolManager: Address;
+  sPolyBalance: bigint; // 12-dec sPolyUSDC
+}
+
+export interface DemoResponse {
+  mode: Mode;
+  txs: TxRef[];
+  data?: Record<string, unknown>;
+}
+
+export interface Protocol {
+  mode: Mode;
+  trader: Address;
+  // reads
+  params(): Promise<MarketParams>;
+  listEdges(): Promise<Edge[]>;
+  getQuotes(): Promise<Quote[]>;
+  previewStrip(edgeId: Hex, amount: bigint): Promise<StripPreview & { source: Source }>;
+  getBalances(): Promise<Balances>;
+  getVault(): Promise<VaultState>;
+  getAgents(): Promise<AgentInfo[]>;
+  getEvents(): Promise<ProtocolEvent[]>;
+  getAudit(edgeId: Hex): Promise<AuditView>;
+  getLending(): Promise<LendingState>;
+  getResolution(edgeId: Hex): Promise<LegResolution>;
+  getHookStatus(): Promise<HookStatus>;
+  // trader writes (demo signer)
+  strip(edgeId: Hex, amount: bigint, minOut: bigint): Promise<TxRef>;
+  unwind(edgeId: Hex, spreadAmount: bigint, minUsdcOut: bigint): Promise<UnwindResult>;
+  claimSpread(edgeId: Hex): Promise<TxRef>;
+  swapSeniorToUsdc(amountUsdc: bigint): Promise<TxRef>;
+  // server-side demo actions (/api/demo/*)
+  demo: {
+    carelessProposal(): Promise<DemoResponse>;
+    hunterAudit(edgeId: Hex): Promise<DemoResponse>;
+    cleanEdge(pairId: string): Promise<DemoResponse>;
+    resolve(edgeId: Hex, leg: 'A' | 'B', payouts: [number, number]): Promise<DemoResponse>;
+    settle(edgeId: Hex): Promise<DemoResponse>;
+    crash(pct: number): Promise<DemoResponse>;
+    reset(): Promise<DemoResponse>;
+  };
+  subscribe(cb: () => void): () => void;
+}

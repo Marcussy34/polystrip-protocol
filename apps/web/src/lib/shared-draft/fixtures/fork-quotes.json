@@ -1,0 +1,151 @@
+{
+  "_note": "Polygon Mainnet fork snapshot at block 98,393,649. Real UmaCtfAdapter + real ETH Dec 4/5 Polymarket V1 markets.",
+  "forkBlock": 98393649,
+  "capturedAt": 1796317200,
+  "rAnnualBps": 1000,
+  "feeBps": 25,
+  "solverFeeBps": 100,
+  "warmupSeconds": 300,
+  "adapter": "0x65070BE91477460D8A7AeEb94ef92fe056C2f2A7",
+  "pairs": [
+    {
+      "id": "eth-1800-1600",
+      "label": "ETH > $1,800 ⇒ ETH > $1,600",
+      "tMax": 1796410800,
+      "askYesB": 600000,
+      "askNoA": 550000,
+      "legA": "eth-dec4-1800",
+      "legB": "eth-dec4-1600",
+      "asset": "ETH",
+      "plain": "If ETH ends above $1,800 on Dec 4, it also ends above $1,600 on Dec 4"
+    },
+    {
+      "id": "eth-1700-1600",
+      "label": "ETH > $1,700 ⇒ ETH > $1,600",
+      "tMax": 1796410800,
+      "askYesB": 600000,
+      "askNoA": 567000,
+      "legA": "eth-dec4-1700",
+      "legB": "eth-dec4-1600",
+      "asset": "ETH",
+      "plain": "If ETH ends above $1,700 on Dec 4, it also ends above $1,600 on Dec 4"
+    },
+    {
+      "id": "eth-1800-1700",
+      "label": "ETH > $1,800 ⇒ ETH > $1,700",
+      "tMax": 1796410800,
+      "askYesB": 480000,
+      "askNoA": 550000,
+      "legA": "eth-dec4-1800",
+      "legB": "eth-dec4-1700",
+      "asset": "ETH",
+      "plain": "If ETH ends above $1,800 on Dec 4, it also ends above $1,700 on Dec 4"
+    },
+    {
+      "id": "btc-100k-95k",
+      "asset": "BTC",
+      "label": "BTC > $100,000 ⇒ BTC > $95,000",
+      "plain": "If BTC ends above $100,000, it also ends above $95,000",
+      "tMax": 1796662800,
+      "askYesB": 905000,
+      "askNoA": 462000,
+      "legA": "q-btc-100000-dec7",
+      "legB": "q-btc-95000-dec7"
+    },
+    {
+      "id": "btc-105k-100k",
+      "asset": "BTC",
+      "label": "BTC > $105,000 ⇒ BTC > $100,000",
+      "plain": "If BTC ends above $105,000, it also ends above $100,000",
+      "tMax": 1796662800,
+      "askYesB": 548000,
+      "askNoA": 620000,
+      "legA": "q-btc-105000-dec7",
+      "legB": "q-btc-100000-dec7",
+      "warmingAtBoot": true
+    },
+    {
+      "id": "sol-150-140",
+      "asset": "SOL",
+      "label": "SOL > $150 ⇒ SOL > $140",
+      "plain": "If SOL ends above $150, it also ends above $140",
+      "tMax": 1796662800,
+      "askYesB": 820000,
+      "askNoA": 300000,
+      "legA": "q-sol-150-dec7",
+      "legB": "q-sol-140-dec7"
+    }
+  ],
+  "careless": {
+    "id": "eth-1800-1600-careless",
+    "label": "ETH > $1,800 (Dec 5) ⇒ ETH > $1,600 (Dec 4)",
+    "legA": "eth-dec5-1800-trap",
+    "legB": "eth-dec4-1600",
+    "asset": "ETH",
+    "plain": "If ETH ends above $1,800 on Dec 5, it also ends above $1,600 on Dec 4",
+    "quotePairId": "eth-1800-1600"
+  },
+  "questions": {
+    "eth-dec4-1800": {
+      "questionId": "0xfd31ff0a2461917f1cc01a2617b184f895a6ffed3b7fad0f89353eef6fad80cb",
+      "conditionId": "0x6147c5711c6558bbf8accffacdf89710d99016580b91c3eb6c54f17f7fced265",
+      "ancillaryData": "q: title: Will the price of Ethereum be above $1,800 on December 4?, description: This market will resolve to \"Yes\" if the Binance 1 minute candle for ETH/USDT 12:00 in the ET timezone (noon) on December 4, 2026 has a final \"Close\" price higher than $1,800. Otherwise, this market will resolve to \"No\". res_data: p1: 0, p2: 1, p3: 0.5. Where p1 corresponds to No, p2 to Yes, p3 to unknown/50-50."
+    },
+    "eth-dec4-1700": {
+      "questionId": "0x73baf14d38c39cb7858def7ad480134539dabfc3ba5ff34af98aa04610b6104f",
+      "conditionId": "0xaa351d6332dc6833e13c64a78b6fea1872e8af06eb1cd31f5db5575529e57aba",
+      "ancillaryData": "q: title: Will the price of Ethereum be above $1,700 on December 4?, description: This market will resolve to \"Yes\" if the Binance 1 minute candle for ETH/USDT 12:00 in the ET timezone (noon) on December 4, 2026 has a final \"Close\" price higher than $1,700. Otherwise, this market will resolve to \"No\". res_data: p1: 0, p2: 1, p3: 0.5. Where p1 corresponds to No, p2 to Yes, p3 to unknown/50-50."
+    },
+    "eth-dec4-1600": {
+      "questionId": "0x3d36b89b7c81379bb1e98b90248eb9fe19d9e35bc74a31d8f35114acaf7920db",
+      "conditionId": "0x47026710169d42bf8441818f602fb7a22cb2315c0176ac244bfa67b4a29f7327",
+      "ancillaryData": "q: title: Will the price of Ethereum be above $1,600 on December 4?, description: This market will resolve to \"Yes\" if the Binance 1 minute candle for ETH/USDT 12:00 in the ET timezone (noon) on December 4, 2026 has a final \"Close\" price higher than $1,600. Otherwise, this market will resolve to \"No\". res_data: p1: 0, p2: 1, p3: 0.5. Where p1 corresponds to No, p2 to Yes, p3 to unknown/50-50."
+    },
+    "eth-dec5-1800-trap": {
+      "questionId": "0x776b225c49c83372fc093499adfb5220046cdb92035d0e19e28f40215b55c365",
+      "conditionId": "0x526588bc402782c0a274ba3c78b32a2a9116598689bb1794ff5d46deea6afec4",
+      "ancillaryData": "q: title: Will the price of Ethereum be above $1,800 on December 5?, description: This market will resolve to \"Yes\" if the Binance 1 minute candle for ETH/USDT 12:00 in the ET timezone (noon) on December 5, 2026 has a final \"Close\" price higher than $1,800. Otherwise, this market will resolve to \"No\". res_data: p1: 0, p2: 1, p3: 0.5. Where p1 corresponds to No, p2 to Yes, p3 to unknown/50-50."
+    },
+    "q-btc-105000-dec7": {
+      "questionId": "0x0649e642aa46e30ce687e0676058b2e99dda412a635d9e687ee2ea373090d785",
+      "conditionId": "0x28e84c20fcb9953c0f6453a9134e73b5b7101d3cb79bed3cce8761f555f4fdb5",
+      "ancillaryData": "q: title: Will the price of Bitcoin be above $105,000 on December 7?, description: This market will resolve to \"Yes\" if the Binance 1 minute candle for BTC/USDT 12:00 in the ET timezone (noon) on December 7, 2026 has a final \"Close\" price higher than $105,000. Otherwise, this market will resolve to \"No\". res_data: p1: 0, p2: 1, p3: 0.5. Where p1 corresponds to No, p2 to Yes, p3 to unknown/50-50."
+    },
+    "q-btc-100000-dec7": {
+      "questionId": "0x7af15e2d043c8fe29890b89a79d40e059fdc7ea14c5f250269a241ee933f1425",
+      "conditionId": "0xa2948cc3f008d526bad95324f8b95721cb02321358db99625f35e38cba303cd5",
+      "ancillaryData": "q: title: Will the price of Bitcoin be above $100,000 on December 7?, description: This market will resolve to \"Yes\" if the Binance 1 minute candle for BTC/USDT 12:00 in the ET timezone (noon) on December 7, 2026 has a final \"Close\" price higher than $100,000. Otherwise, this market will resolve to \"No\". res_data: p1: 0, p2: 1, p3: 0.5. Where p1 corresponds to No, p2 to Yes, p3 to unknown/50-50."
+    },
+    "q-btc-95000-dec7": {
+      "questionId": "0xb8bae388400d99ea686f49051561de81071cf6f841163b8e87203465b71f6aad",
+      "conditionId": "0x8fa3e1425f83cb7255842c6f593b12d9e5b111a2609d3586bbe2724f32b70d05",
+      "ancillaryData": "q: title: Will the price of Bitcoin be above $95,000 on December 7?, description: This market will resolve to \"Yes\" if the Binance 1 minute candle for BTC/USDT 12:00 in the ET timezone (noon) on December 7, 2026 has a final \"Close\" price higher than $95,000. Otherwise, this market will resolve to \"No\". res_data: p1: 0, p2: 1, p3: 0.5. Where p1 corresponds to No, p2 to Yes, p3 to unknown/50-50."
+    },
+    "q-sol-150-dec7": {
+      "questionId": "0x2062f0b75641d3ae9278f3be32f187616a07ab17a7f27adadee8f54688d3df45",
+      "conditionId": "0x2db5fee1d8475e22366ec524e7a17f29d2aaaae1b254e3d682a24e5c52b44f3d",
+      "ancillaryData": "q: title: Will the price of Solana be above $150 on December 7?, description: This market will resolve to \"Yes\" if the Binance 1 minute candle for SOL/USDT 12:00 in the ET timezone (noon) on December 7, 2026 has a final \"Close\" price higher than $150. Otherwise, this market will resolve to \"No\". res_data: p1: 0, p2: 1, p3: 0.5. Where p1 corresponds to No, p2 to Yes, p3 to unknown/50-50."
+    },
+    "q-sol-140-dec7": {
+      "questionId": "0x9b91cb40d7ed4cf6dde1008d436594913b066b48d5a876ba995cc3e5e5e0efe5",
+      "conditionId": "0x49769f12d28d2fb681181d2fa14c27c110208d22d40474721fec2b4f79405c2d",
+      "ancillaryData": "q: title: Will the price of Solana be above $140 on December 7?, description: This market will resolve to \"Yes\" if the Binance 1 minute candle for SOL/USDT 12:00 in the ET timezone (noon) on December 7, 2026 has a final \"Close\" price higher than $140. Otherwise, this market will resolve to \"No\". res_data: p1: 0, p2: 1, p3: 0.5. Where p1 corresponds to No, p2 to Yes, p3 to unknown/50-50."
+    }
+  },
+  "stress": {
+    "pairId": "eth-1800-1600",
+    "prewarmedPairs": 10,
+    "lender": {
+      "collateralUsd": 100,
+      "leverage": 2,
+      "liqLtvBps": 7700
+    },
+    "crashPct": 45
+  },
+  "vaultSandbox": {
+    "seniorUsd": 35,
+    "juniorUsd": 15
+  },
+  "bondUsd": 5,
+  "capacityUsd": 50
+}
