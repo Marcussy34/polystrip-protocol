@@ -1,117 +1,233 @@
-# PolyStrip
+# PolyStrip Protocol
 
-> **Full Technical Specification:** See [PRD.md](./PRD.md) for the complete protocol design, Polygon Mainnet contract addresses, Polymarket CTF plumbing, economic math, and agent market game theory. See [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) for the active **fork-only (`anvil --chain-id 31337`, pinned to Polygon block `98,393,649`) + Uniswap v4 `UtilizationFeeHook`** build plan.
+> **Pendle for Polymarket, policed by AI agents:** strip the guaranteed `$1.00` cash floor out of logically linked Polymarket V1 prediction bets to unlock capital efficiency with **zero mark-to-market liquidation risk**.
 
-## One-Liner
+**Specs & Submission Docs:** [PRD.md](./PRD.md) · [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) · [frontend_handoff.md](./frontend_handoff.md) · [FEEDBACK.md](./FEEDBACK.md)
 
-**Pendle for Polymarket, policed by AI agents:** strip the guaranteed cash floor out of logically linked prediction bets to unlock up to 22x capital efficiency with zero liquidation risk.
+---
 
-## The Problem We Are Solving
+## 1. The Problem We Are Solving
 
 Prediction market traders trap massive amounts of dead cash in logically linked positions.
 
-Take a simple real-world bet on Polymarket's live daily ETH ladder: you think ETH (trading near `$1,520`) will finish between `$1,600` and `$1,800`. To express that view on the deep `"Ethereum above ___"` markets, you buy two shares:
+Take a real-world bet on Polymarket's daily ETH ladder: you believe ETH will finish between `$1,600` and `$1,800`. To express that view on the deep `"Ethereum above ___"` markets, you buy:
+- **`1 YES`** on `"ETH > $1,600"` for `$0.60`
+- **`1 NO`** on `"ETH > $1,800"` for `$0.55`
+- **Total upfront cost:** `$1.15`
 
-- `YES` on `"ETH > $1,600"` for `$0.60`
-- `NO` on `"ETH > $1,800"` for `$0.55`
+Because `ETH > $1,800` logically implies `ETH > $1,600` (`A ⇒ B`), the state `(A = YES, B = NO)` is impossible. That means **at least `$1.00` of your `$1.15` is mathematically guaranteed to pay back** across every valid binary outcome:
+- ETH ends at `$1,400` → `NO(>$1,800)` pays **`$1.00`**
+- ETH ends at `$1,700` → both legs pay **`$2.00`** (`$1.00` floor + `$1.00` range upside)
+- ETH ends at `$2,000` → `YES(>$1,600)` pays **`$1.00`**
 
-Your total upfront cost is **`$1.15`**. Here is the hidden waste: ETH cannot finish above `$1,800` without also finishing above `$1,600`. That means **at least `$1.00` of your `$1.15` is mathematically guaranteed to pay back** no matter where ETH lands:
+Today, that guaranteed `$1.00` sits locked inside Polymarket's CTF contract until expiry. Existing approaches fail to unlock it cleanly:
+1. **Polymarket `NegRiskAdapter`** only nets inside admin-predeclared single-event bracket lists; it cannot link arbitrary pairs or unlock existing positions.
+2. **Price-based prediction lending (e.g., Gondor / Morpho)** lends against volatile interim market prices (~50% LTV / 2x) and **liquidates traders on interim price wicks**, even when the final payout floor is intact.
+3. **Smart contracts alone cannot read English rules:** Polymarket V1 stores resolution criteria as plain-English `ancillaryData` on `UmaCtfAdapter` rather than structured onchain fields, so contracts cannot verify `A ⇒ B` without offchain intelligence.
 
-- If ETH ends at `$1,400`, `NO(>$1,800)` pays `$1.00`.
-- If ETH ends at `$1,700`, both shares pay `$1.00` (`$2.00` total).
-- If ETH ends at `$2,000`, `YES(>$1,600)` pays `$1.00`.
+---
 
-Today, that guaranteed `$1.00` floor sits locked and useless inside Polymarket until expiry. Recent research by Hongjian Shi and Daojing Zhai (`arXiv:2610.23517`, October 2026) analyzed 745,000 Polymarket contracts and uncovered **1.9 million logical relationships** across 255,000+ contracts, leaving **491,939 combinatorial arbitrage windows** open largely because relation discovery and locked collateral are too expensive.
+## 2. Protocol Logic & Architecture
 
-Existing solutions fail to solve this general problem:
+```mermaid
+flowchart LR
+  subgraph PM["Real Polygon Mainnet Contracts (Forked @ Block 98,393,649)"]
+    CTF["Gnosis CTF\n0x4D97...6045"]
+    UMA["UmaCtfAdapter\n0x6507...2A7"]
+    OOV3["UMA OOv3\n0x5953...AD3D"]
+    V4PM["Uniswap v4 PoolManager\n0x6736...5cD6"]
+  end
 
-1. **Polymarket's `NegRiskAdapter` only nets inside one event:** It unlocks collateral only inside small, admin-predeclared single-event lists (such as mutually exclusive `$100` range brackets), and a multi-bracket range crosses one spread per bracket. On the daily ETH markets we measured, the cumulative `"Ethereum above ___"` ladder was `1.4x` deeper in total and `5.8x` more traded than the bracket event, with tighter spreads on far strikes. It also unlocks cash for people who already hold two linked legs, which no bracket does.
-2. **Existing prediction-market lending apps liquidate traders:** Live Polygon lending protocols (such as Gondor on Morpho) lend against volatile market prices rather than mathematical payoff floors. They cap users at roughly 50% LTV (2x leverage) and **liquidate positions on sudden price wicks**, even when the final payout floor is intact.
-3. **Smart contracts alone cannot connect markets:** Onchain, Polymarket does not store structured fields like `asset`, `strike`, or `expiry`. Every V1 market is just a hash of plain-English resolution rules (`ancillaryData`). A contract cannot read English prose to verify whether Market A logically implies Market B, and human admins cannot hand-curate 1.9 million pairs.
+  subgraph CORE["PolyStrip Core Contracts"]
+    REG["ImplicationRegistry\n(Warmup + EIP-712 Quotes)"]
+    ARB["FastChallengeArbitrator\n/ UmaOov3Arbitrator"]
+    VAULT["PolyStripVault\n(strip / recombine / settle)"]
+    ADAPT["LegacyCtfAdapter\n(Virtualized Redemptions)"]
+    CREDIT["TranchedCreditVault\n(sPolyUSDC + jPolyUSDC)"]
+    ROUTER["IntentUnwindRouter\n(Gasless EIP-712 + Permit)"]
+    HOOK["UtilizationFeeHook\n(Dynamic beforeSwap Fee)"]
+  end
 
-## The Solution
+  subgraph AGENTS["Autonomous AI Agent Economy"]
+    DISC["Discovery Agent"]
+    HUNT["Hunter Agent\n(9-Class Trap Auditor)"]
+    SOLV["Exit Solver Agent"]
+    KEEP["Settlement Keeper"]
+  end
 
-**PolyStrip** is a permissionless cash-stripping protocol deployed directly on **Polygon Mainnet** on top of real Polymarket V1 ERC-1155 tokens (`USDC.e` collateral), curated and policed by a live two-sided economy of autonomous AI agents. Zero integration or permission from Polymarket is needed.
+  WEB["Next.js Neon Terminal\n(apps/web)"]
 
-### 1. Permissionless Cash Stripping (`PolyStripVault` + `TranchedCreditVault`)
-When a trader deposits a verified linked pair (`1 YES(B) + 1 NO(A)` where `A => B`), the vault splits it into two claims:
+  DISC -->|"proposeEdge / activateEdge"| REG
+  HUNT -->|"read ancillaryData"| UMA
+  HUNT -->|"challengeEdge + witness"| REG
+  REG <--> ARB
+  ARB -.-> OOV3
+  VAULT --> ADAPT --> CTF
+  VAULT <--> CREDIT
+  ROUTER --> VAULT
+  SOLV -->|"fillUnwind"| ROUTER
+  KEEP -->|"settleEdge"| VAULT
+  HOOK -->|"utilization()"| CREDIT
+  V4PM <--> HOOK
+  WEB <--> CORE
+  WEB <--> AGENTS
+```
 
-- **`pFloor` (Guaranteed `$1.00` Floor Claim):** Senior zero-coupon claim redeemed at `$1.00` from Polymarket's own locked payout at settlement, held internally by our credit vault.
-- **`pSpread` (Pure Upside Token):** ERC-20 junior claim that pays `$1.00` if `B` resolves `YES` and `A` resolves `NO` (the target range hits), and `$0` otherwise.
-
-A **Tranched Credit Vault** (`85% to 90%` passive Senior `sPolyUSDC` savers with a `10% to 15%` idle `USDC.e` withdrawal buffer, plus `10% to 15%` Junior `jPolyUSDC` Curator stake) buys `pFloor` atomically inside `strip()` at a deterministic maturity discount (for example, `$0.99`).
-
-- **For traders:** Your net cash outlay drops from `$1.15` to **`$0.16`** on the illustrative pair, up to **`22x` capital efficiency** on wide ranges, with **zero margin calls and zero liquidations**.
-- **For passive USDC savers:** You deposit `USDC.e` for `sPolyUSDC` to earn safe, fixed-maturity yield backed by Polymarket's locked escrow, with instant idle-buffer withdrawals and the `jPolyUSDC` Junior Tranche absorbing rare 50/50 split anomalies first. Even if vault utilization hits 100% before a major event, a standalone **`sPolyUSDC / USDC.e` Uniswap v4 pool** on Polygon (paired with a dynamic utilization fee hook) gives savers an instant secondary exit without waiting for Polymarket resolution.
+### 2.1 Cash Stripping Math (`PolyStripVault` + `TranchedCreditVault`)
+When a trader deposits `1 YES(B) + 1 NO(A)` for an `ACTIVE` edge into `PolyStripVault.strip()`:
+- **`pFloor` (internal senior claim):** Bought atomically by `TranchedCreditVault` at a deterministic maturity discount:
+  $$\text{advance} = \text{par} \cdot \left(1 - r_{\text{annual}} \cdot \frac{\Delta t}{\text{YEAR}}\right) - \text{fee}$$
+- **`pSpread` (ERC-20 with `ERC20Permit`):** Minted to the trader. Pays `max(0, realizedPayout - $1.00)` at settlement (`$1.00` when `B = YES` and `A = NO`, `$0` otherwise) with **zero margin calls and zero liquidations**.
 
 #### Why Strip Instead of Buying Just One Leg? (`$100` Bet Example)
-Without PolyStrip, buying both legs (`$1.15`) actually gives worse upside than buying the single best leg. With PolyStrip, selling away the guaranteed `$1.00` floor lets you stop paying for outcomes you do not believe in (`< $1,600` and `> $1,800`) and concentrate 100% of your `$100` purely into the `$1,600 to $1,800` slice:
-
 | Strategy (with `$100`) | Effective Cost / Share | Shares Bought | Payout if ETH = `$1,700` | Payout if ETH = `$1,400` | Payout if ETH = `$2,000` |
 | --- | --- | --- | --- | --- | --- |
-| **Only `YES > $1,600`** | `$0.60` | 167 | **`$167`** (1.67x) | `$0` | `$167` |
-| **Only `NO > $1,800`** | `$0.55` | 182 | **`$182`** (1.82x) | `$182` | `$0` |
-| **Both (no PolyStrip)** | `$1.15` | 87 | **`$174`** (1.74x) | `$87` | `$87` |
+| **Only `YES > $1,600`** | `$0.60` | 167 | `$167` (1.67x) | `$0` | `$167` |
+| **Only `NO > $1,800`** | `$0.55` | 182 | `$182` (1.82x) | `$182` | `$0` |
+| **Both (no PolyStrip)** | `$1.15` | 87 | `$174` (1.74x) | `$87` | `$87` |
 | **PolyStrip (`pSpread`)** | **`$0.16`** | **625** | **`$625` (6.25x)** | `$0` | `$0` |
 
-Just like a Wall Street options spread, this works for any logically linked pair where Polymarket never lists the exact "in-between" market (for example: *"Team makes the Finals, but loses the Championship"* or *"Candidate wins the Primary, but loses the General"*).
+### 2.2 Continuous Settlement & Junior-First Waterfall (`TranchedCreditVault`)
+- `TranchedCreditVault` splits liquidity into **Senior `sPolyUSDC`** (`85–90%`, passive savers) and **Junior `jPolyUSDC`** (`10–15%`, first-loss buffer), both 12-decimal ERC-4626 vaults (`_decimalsOffset() = 6` for inflation-attack defense).
+- `PolyStripVault.settleEdge()` handles all **9 continuous `{0, 0.5, 1} × {0, 0.5, 1}`** Polymarket payout combinations. If an anomalous `[1, 1]` 50/50 split causes a leg shortfall (e.g., `$0.50` realized instead of `$1.00`), **`jPolyUSDC` absorbs the deficit first** while **`sPolyUSDC` stays 100% whole**.
+- `LegacyCtfAdapter` virtualizes per-edge share accounting so Polymarket CTF's global `redeemPositions` burn never corrupts accounting when multiple edges share a leg.
 
-### 2. The Adversarial AI Agent Economy (Why Agents Are Essential)
-Because Polymarket V1 resolution rules are written in plain English, PolyStrip replaces centralized human admins with three competing autonomous agents backed by a pluggable `IRuleArbitrator` (`UmaOov3Arbitrator` with Polygon's `$500 USDC.e` minimum bond for production vaults, and `FastChallengeArbitrator` with `$5 USDC.e` bonds and a `$50` cap for our live Mainnet demo sandbox):
+### 2.3 Adversarial AI Agent Economy (`agents/polystrip-agents`)
+1. **Discovery Agent:** Reads real onchain `UmaCtfAdapter.questions(questionId)` `ancillaryData`, proposes `A ⇒ B` edges with a `$5 USDC.e` bond into a mandatory **`$0`-cap warmup window** (`300s`), and activates clean edges with an EIP-712 `ClobQuote` once warmup passes.
+2. **Adversarial Hunter Agent:** Continuously audits proposed edges and onchain clarification bulletins (`UmaCtfAdapter.getUpdates`). Its deterministic **9-class rule-trap auditor** (`DATE_MISMATCH`, `DIRECTION`, `SOURCE_MISMATCH`, `COMPARATOR_MISMATCH`, `TOUCH_VS_CLOSE`, `TIME_OR_CANDLE_MISMATCH`, `CANCEL_ASYMMETRY`, `ASSET_MISMATCH`, `CLARIFICATION_DRIFT`) builds a consistent counterexample witness JSON, submits `challengeEdge()`, settles via `FastChallengeArbitrator` (or `UmaOov3Arbitrator` in production), **kills the trap before `$1` of saver capital enters**, and collects the `$5` slashed bond.
+3. **Exit Solver Agent (`IntentUnwindRouter`):** Because Polymarket's `CTFExchange` is `onlyOperator`, contracts cannot dump unwrapped shares directly onto the CLOB. Instead, traders sign a **gasless EIP-712 `UnwindIntent` + `ERC20Permit`** (wrapped in `try/catch` to block permit frontrunning DoS). The Exit Solver pays gas, supplies `$1.00` par + net profit in `USDC.e` onchain, unwraps the ERC-1155 shares atomically, and offloads them offchain.
+4. **Settlement Keeper:** Calls `settleEdge()` once both legs resolve on CTF, repaying the credit vault and unlocking `claimSpread()` for `pSpread` holders.
 
-- **Discovery Curator Agents (AI):** Continuously scan live Polymarket V1 rulebooks directly from onchain `UmaCtfAdapter` `ancillaryData`, find valid `A => B` links, stake a fixed Proposal Bond per edge, and earn protocol fees on every dollar stripped.
-- **Adversarial Hunter Agents (AI):** Every newly proposed edge enters a mandatory warmup window with a `$0` borrow cap before a single dollar of saver capital can touch it. Independent Hunter Agents inspect the exact English fine print to expose hidden traps: for example, mismatched close dates (two different daily ladders), touch versus close wording, mismatched price sources, or asymmetric 50/50 cancellation rules. When a Hunter submits a counterexample during warmup and wins the ex-ante rule dispute, the edge is killed and the Hunter wins the proposer's bond immediately.
-- **Exit Solver Agents (Algorithmic Bots):** Because Polymarket's orderbook restricts matching to approved operators, cash-poor `pSpread` holders cannot run an onchain flash-loan exit directly. Instead, traders sign a one-click gasless sell intent (`IntentUnwind`). Competing Solver Agents supply `$1.00` onchain, unwrap the raw Polymarket shares, pay the trader their net profit atomically (accounting for Polymarket's live fee formula: `0%` maker, or `shares * feeRate * p * (1 - p)` taker), and offload the shares on Polymarket's orderbook.
+### 2.4 Uniswap v4 `UtilizationFeeHook` (`sPolyUSDC / USDC.e` Secondary Exit Pool)
+Even when vault utilization approaches 100% ahead of a major event, `sPolyUSDC` savers can exit immediately on Polygon's live Uniswap v4 `PoolManager` (`0x6736...`). `UtilizationFeeHook` reads `TranchedCreditVault.utilization()` inside `beforeSwap` and returns `fee | LPFeeLibrary.OVERRIDE_FEE_FLAG`:
+- **`0% – 50%` utilization:** `0.05%` (`500` pips)
+- **`50% – 85%` utilization:** linear ramp to `1.00%` (`10_000` pips)
+- **`85% – 100%` utilization:** steep ramp to `5.00%` (`50_000` pips cap), protecting LPs from toxic runs during liquidity crunches.
 
-## What Live Demo We Show
+---
 
-Our 3-minute video and local demo run on a **pinned Polygon Mainnet Anvil Fork (`anvil --chain-id 31337`, block `98,393,649`)** interacting directly with Polygon's real Polymarket V1 CTF (`0x4D97...`), real `UmaCtfAdapter` (`0x6507...`), real UMA `OptimisticOracleV3` (`0x5953...`), and real Uniswap v4 `PoolManager` (`0x6736...`):
+## 3. Repository Layout
 
-1. **Beat 1: Adversarial Rule-Trap Slashing**
-   A careless Discovery Agent proposes a real Polymarket V1 pair with a date mismatch in its onchain `ancillaryData` (`"ETH > $1,800 on Dec 5"` paired with `"ETH > $1,600 on Dec 4"`). During the `$0`-cap warmup window, our Hunter Agent dissects both onchain rule strings, submits a structured counterexample witness, settles the dispute via `FastChallengeArbitrator`, kills the edge, and wins the `$5 USDC.e` bond before a single dollar of saver capital enters.
-2. **Beat 2: Strip, Gasless Unwind, Settlement & Uniswap v4 Dynamic-Fee Exit**
-   A clean verified pair (`"ETH > $1,800 on Dec 4"` `=>` `"ETH > $1,600 on Dec 4"`) clears warmup. A trader strips `10` real Polymarket ERC-1155 shares inside `PolyStripVault`, receives the advance immediately, and holds the pure `pSpread` range upside. Our Exit Solver Agent fills a gasless EIP-712 `IntentUnwind` + `ERC20Permit` order for `4` shares, then we resolve both legs on the fork, run the Settlement Keeper (`settleEdge()`), and claim `pSpread` payouts (`claimSpread()`). Meanwhile, `sPolyUSDC` savers can exit immediately through our Uniswap v4 `sPolyUSDC / USDC.e` pool powered by `UtilizationFeeHook`.
-3. **Beat 3: Counterfactual Flash-Crash & 50/50 Split Stress Tests**
-   Verified via Foundry fork tests on block `98,393,649`: a 45% interim price crash liquidates a 2x Gondor/Morpho-style loan (`MockLendingVault`) while PolyStrip's `pSpread` survives untouched; and an asymmetric `[1, 1]` 50/50 split resolution proves `jPolyUSDC` absorbs the `$0.50` deficit while Senior `sPolyUSDC` stays 100% whole.
+```text
+polystrip-protocol/
+├── contracts/                  # Foundry (Solidity 0.8.26, evm_version = cancun)
+│   ├── src/                    # 11 core contracts + hooks/UtilizationFeeHook.sol
+│   ├── script/DeployFork.s.sol # Deploys core + HookMiner v4 hook/pool + seeds $35/$15
+│   ├── test/{unit,fork,invariant}/
+│   └── .gas-snapshot           # Foundry gas snapshot
+├── packages/shared/            # ABIs, EIP-712 signers, 9-class parser, fork fixtures, deployments.json
+├── agents/polystrip-agents/    # Discovery, Hunter, Solver, Keeper, ForkResolve, 19-case eval suite
+├── apps/web/                   # Next.js 15 Neon Terminal UI (ReactBits GradientASCII + 9 fork API routes)
+└── scripts/                    # fork-start.sh, deploy-fork.sh, demo-run.sh
+```
 
-## Reproducible Build & Test Setup
+---
 
+## 4. How to Run the Local Polygon Fork
+
+### Prerequisites
+- [Foundry](https://book.getfoundry.sh/) (`forge`, `anvil`, `cast`)
+- Node.js `>= 20` and `pnpm >= 9`
+
+### Step 1: Install Dependencies & Build
 ```bash
-# Install Solidity dependencies & build
+# 1. Solidity dependencies & compile
 cd contracts
 forge install foundry-rs/forge-std OpenZeppelin/openzeppelin-contracts@v5.7.0 Uniswap/v4-core Uniswap/v4-periphery --no-git
 forge build
 
-# Run unit, fork (block 98,393,649), and invariant suites
-forge test --match-path "test/unit/*"
-POLYGON_ARCHIVE_RPC=https://polygon.drpc.org forge test --match-path "test/fork/*"
-forge test --match-path "test/invariant/*"
-
-# Install JS workspace & run 19-case offline agent rule-audit eval suite
+# 2. TypeScript workspace (shared, agents, web)
 cd ..
 pnpm install
 pnpm -r build
-pnpm --filter @polystrip/agents eval
 ```
 
-### Local Polygon Fork Demo (`anvil --chain-id 31337`)
-
+### Step 2: Start the Pinned Polygon Fork (`Chain ID 31337`, Block `98,393,649`)
+Open **Terminal 1**:
 ```bash
-# Terminal 1: start pinned Polygon fork (Ctrl-C persists anvil-state.json)
 ./scripts/fork-start.sh
+```
+> Starts Anvil forked from Polygon Mainnet at block `98,393,649` with `--chain-id 31337` (so local signatures can never replay on real Polygon Mainnet `137`). Pressing `Ctrl-C` saves `anvil-state.json` for instant warm restarts.
 
-# Terminal 2: clear EIP-7702 code on Anvil keys, deploy contracts + Uniswap v4 pool, seed $35/$15
+### Step 3: Deploy Contracts, Uniswap v4 Pool & Seed Vault
+Open **Terminal 2**:
+```bash
 ./scripts/deploy-fork.sh
+```
+What this script does automatically:
+1. **Clears Polygon EIP-7702 delegation code** (`anvil_setCode <addr> 0x`) on all 7 Anvil default accounts (on Polygon Mainnet those keys carry live sweeper-bot delegation code that rejects ERC-1155 `onERC1155BatchReceived`).
+2. **Funds the deployer with `500 USDC.e`** via `anvil_setStorageAt` on `USDC.e` slot `0`.
+3. **Broadcasts `DeployFork.s.sol` (27 txs):** deploys all 11 core contracts, mines a `BEFORE_SWAP_FLAG` salt via `HookMiner`, deploys `UtilizationFeeHook` + initializes & seeds the `sPolyUSDC / USDC.e` pool on Polygon's live Uniswap v4 `PoolManager`, seeds `$35 Senior / $15 Junior`, funds all agent & trader accounts, and writes `packages/shared/src/deployments.json`.
 
-# Terminal 2: run the full 9-step agent + trader + settlement demo end-to-end
+### Step 4A: Launch the Live Web UI (Recommended)
+Open **Terminal 3**:
+```bash
+cp apps/web/.env.example apps/web/.env.local   # already pre-configured for fork mode (NEXT_PUBLIC_MOCK_MODE=false)
+pnpm --filter web dev
+```
+Open **[http://localhost:3000](http://localhost:3000)** in your browser.
+*(Tip: want to preview the UI without running Anvil? Set `NEXT_PUBLIC_MOCK_MODE=true` in `apps/web/.env.local`.)*
+
+### Step 4B: Or Run the Full 9-Step CLI Demo End-to-End
+In **Terminal 2** (after `deploy-fork.sh`):
+```bash
 ./scripts/demo-run.sh
 ```
+Executes all 9 onchain steps automatically: careless trap proposal → Hunter audit & `$5` slash → clean edge proposal & activation → trader CTF split & strip → gasless Solver unwind → fork resolve Leg A (`NO`) & Leg B (`YES`) → Keeper `settleEdge()` → Trader `claimSpread()`.
 
-> **Note on Anvil default keys:** On Polygon Mainnet, Anvil's default test accounts carry live EIP-7702 sweeper-bot delegation code that rejects ERC-1155 `onERC1155BatchReceived` callbacks. `scripts/deploy-fork.sh` clears their code via `anvil_setCode <addr> 0x`, which persists in `anvil-state.json`.
+---
 
-## Test Suite & Gas Benchmarks (`forge snapshot`)
+## 5. How to Use the Live Demo (Web UI Walkthrough)
 
-| Suite | Result | Highlights |
+The Neon Terminal UI (`http://localhost:3000`) has 4 tabs designed around the 3 demo beats:
+
+1. **Tab 1 — `/audit` (Beat 1: Warmup Audit & Adversarial Hunter Slashing)**
+   - Click **Propose trap** to have the Careless Discovery Agent propose `"ETH > $1,800 (Dec 5) ⇒ ETH > $1,600 (Dec 4)"` with a `$5 USDC.e` bond.
+   - Inspect the **Rule Diff** panel decoding raw onchain `ancillaryData` directly from Polygon's `UmaCtfAdapter` (`0x6507...`) with the mismatched dates highlighted.
+   - Click **Run Hunter audit** → the Hunter Agent runs `auditImplicationPair()`, generates the structured counterexample witness JSON, challenges, settles via `FastChallengeArbitrator`, kills the edge, and wins `+$5.00 USDC.e` onchain.
+   - Click **Activate clean edge** → proposes `"ETH > $1,800 (Dec 4) ⇒ ETH > $1,600 (Dec 4)"`, advances fork time past the 5-minute warmup, signs the EIP-712 `ClobQuote`, and activates the edge.
+
+2. **Tab 2 — `/strip` (Beat 2: Strip, Gasless Unwind, Settlement & Uniswap v4 Exit)**
+   - **Step 1 (Pick a pair):** Select the active `ETH > $1,800 ⇒ ETH > $1,600` pair and inspect the live `$100` comparison table.
+   - **Step 2 (Preview & Strip):** Enter share count (e.g., `10`), inspect the live onchain `previewStrip()` advance/discount/fee, and click **Strip** (auto-splits real Polymarket CTF shares and mints `pSpread`).
+   - **Step 3 (Exit or Settle):**
+     - **Gasless Unwind:** Sign an EIP-712 `UnwindIntent` + `ERC20Permit`; the Exit Solver fills it onchain (`/api/demo/unwind`) while the trader's native `POL` balance stays **unchanged (`0` gas spent)**.
+     - **Resolve & Settle:** Resolve Leg A (`NO [0,1]`) and Leg B (`YES [1,0]`) on the fork, click **Settle** (`settleEdge()`), then click **Claim pSpread** (`claimSpread()`).
+   - **Uniswap v4 Secondary Exit Panel (bottom of `/strip`):** Displays live `TranchedCreditVault.utilization()`, live `UtilizationFeeHook.getDynamicFee()`, and a 1-click **Swap 2 sPolyUSDC → USDC.e** button executing directly against Polygon's real Uniswap v4 `PoolManager`.
+
+3. **Tab 3 — `/stress` (Beat 3: Counterfactual Flash-Crash & 50/50 Split Arena)**
+   - **45% Flash Crash:** Triggers `MockLendingVault` (`openLoan` 2x → `setMockPrice(-45%)` → `liquidate` at ≥77% LTV) on the left while PolyStrip's stripped `pSpread` survives untouched on the right.
+   - **Asymmetric `[1, 1]` 50/50 Split:** Forces a `[1, 1]` resolution on Leg B, runs `settleEdge()`, and proves `jPolyUSDC` absorbs the `$0.50` deficit while Senior `sPolyUSDC` stays 100% whole.
+
+4. **Tab 4 — `/` (Markets & Agent Economy Command Center)**
+   - Live cards for Discovery, Hunter, and Exit Solver agents (onchain `USDC.e` balances, bonds staked, bounties won, intents filled), active pair cards, real-time onchain event log, and the top-bar **Reset demo** button.
+
+---
+
+## 6. Uniswap v4 Integration (`Build with Uniswap`)
+
+- **Dynamic-fee hook:** [`contracts/src/hooks/UtilizationFeeHook.sol`](./contracts/src/hooks/UtilizationFeeHook.sol) (lines `23–78`: piecewise-linear utilization fee curve `0.05% → 1.00% → 5.00%` + `beforeSwap` returning `fee | LPFeeLibrary.OVERRIDE_FEE_FLAG`)
+- **CREATE2 `HookMiner` deployment & `sPolyUSDC / USDC.e` pool initialization:** [`contracts/script/DeployFork.s.sol`](./contracts/script/DeployFork.s.sol) (lines `91–151`, targeting Polygon `PoolManager` `0x67366782805870060151383F4BbFF9daB53e5cD6`)
+- **Polygon fork swap verification (`HOOK-1`):** [`contracts/test/fork/UtilizationFeeHook.t.sol`](./contracts/test/fork/UtilizationFeeHook.t.sol) (`test_HookFeeTracksUtilization`)
+- **Frontend v4 Exit Panel & API:** [`apps/web/src/components/strip/V4ExitCard.tsx`](./apps/web/src/components/strip/V4ExitCard.tsx) + [`apps/web/src/app/api/demo/v4-swap/route.ts`](./apps/web/src/app/api/demo/v4-swap/route.ts)
+- **Developer feedback:** [`FEEDBACK.md`](./FEEDBACK.md)
+
+---
+
+## 7. Test Suite & Gas Benchmarks (`forge snapshot`)
+
+Run all suites:
+```bash
+cd contracts
+forge test --match-path "test/unit/*"
+POLYGON_ARCHIVE_RPC=https://polygon.drpc.org forge test --match-path "test/fork/*"
+forge test --match-path "test/invariant/*"
+cd ..
+pnpm --filter @polystrip/agents eval
+pnpm --filter web test
+```
+
+| Suite | Result | Coverage & Highlights |
 | --- | --- | --- |
 | **Unit (`PolyStripCoreUnitTest`)** | **7 / 7 PASS** | 17 golden pricing vectors, 70/20/10 split, Junior→Senior waterfall, inflation defense, pause exits, 257-run strip+recombine fuzz, early-repaid sweep/recombine/claim accounting |
 | **Polygon Fork Recipes (`ForkRecipesTest`)** | **6 / 6 PASS** | Real Polygon CTF split, asymmetric `[1,1]`, global redeem burn, dust, wrong-oracle revert, real OOv3 `$500` dispute |
@@ -119,22 +235,18 @@ pnpm --filter @polystrip/agents eval
 | **Uniswap v4 Hook (`UtilizationFeeHookForkTest`)** | **1 / 1 PASS** | `HOOK-1`: monotonic fee scaling (`0.05% → 1.00% → 5.00%`) + live `sPolyUSDC → USDC.e` swaps on Polygon `PoolManager` (`564,673` gas) |
 | **Invariants (`PolyStripInvariantTest`)** | **5 / 5 PASS** | 256 runs × 16,384 calls (`65,536` calls): `INV-1`, `INV-4`, `INV-5`, `invariant_VaultCashSolvency`, and ghost-counter liveness |
 | **Agent Rule-Audit Eval (`@polystrip/agents`)** | **19 / 19 PASS** | Deterministic 9-class trap detection, single-candle witness consistency, clause-specific quotes |
+| **Frontend Math (`web`)** | **6 / 6 PASS** | `previewStrip`, efficiency ordering, `[1,1]` 50/50 shortfall, 2x liquidation model + `check:literals` guard |
 
 Snapshot highlights (full output in [`contracts/.gas-snapshot`](./contracts/.gas-snapshot)):
 - `UtilizationFeeHookForkTest::test_HookFeeTracksUtilization()` — `564,673` gas
 - `PolyStripForkTest::test_WarmupBlocksMevDrain()` — `858,482` gas
-- `PolyStripForkTest::test_FillUnwind_TraderHasNoGas()` — `2,305,060` gas (full setup + split + strip + permit + solver unwind)
+- `PolyStripForkTest::test_FillUnwind_TraderHasNoGas()` — `2,305,060` gas
 - `PolyStripForkTest::test_AsymmetricFiftyFiftySplitSolvency()` — `2,433,119` gas
 - `PolyStripForkTest::test_FlashCrashZeroLiquidationVsMorpho2x()` — `2,741,652` gas
 - `PolyStripCoreUnitTest::testFuzz_StripRecombineNeverProfits` — `257` runs, median `1,616,502` gas
 
-## Uniswap v4 Integration (`Build with Uniswap`)
+---
 
-- **Dynamic-fee hook:** [`contracts/src/hooks/UtilizationFeeHook.sol`](./contracts/src/hooks/UtilizationFeeHook.sol) (lines `23–78`: piecewise-linear utilization fee curve `0.05% → 1.00% → 5.00%` + `beforeSwap` returning `fee | LPFeeLibrary.OVERRIDE_FEE_FLAG`)
-- **CREATE2 `HookMiner` deployment & `sPolyUSDC / USDC.e` pool initialization:** [`contracts/script/DeployFork.s.sol`](./contracts/script/DeployFork.s.sol) (lines `91–151`, targeting Polygon `PoolManager` `0x67366782805870060151383F4BbFF9daB53e5cD6`)
-- **Polygon fork swap verification (`HOOK-1`):** [`contracts/test/fork/UtilizationFeeHook.t.sol`](./contracts/test/fork/UtilizationFeeHook.t.sol) (`test_HookFeeTracksUtilization`)
-- **Developer feedback:** [`FEEDBACK.md`](./FEEDBACK.md)
+## 8. AI Usage Disclosure
 
-## AI Usage Disclosure
-
-Per ETHGlobal rules, all planning specifications ([PRD.md](./PRD.md), [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md), [frontend_handoff.md](./frontend_handoff.md)) are committed in this repository. AI coding assistants were used to assist with spec drafting, Solidity contract scaffolding, Foundry test generation, agent runtime scripts, and frontend UI components, with human review and onchain fork verification at every step.
+Per ETHGlobal rules, all planning specifications ([PRD.md](./PRD.md), [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md), [frontend_handoff.md](./frontend_handoff.md)) are committed in this repository. AI coding assistants were used to assist with spec drafting, Solidity contract scaffolding, Foundry test generation, agent runtime scripts, and frontend UI components, with human architectural direction, security review, and live Polygon fork verification at every step.
