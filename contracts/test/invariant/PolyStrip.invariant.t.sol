@@ -11,6 +11,10 @@ import {TranchedCreditVault} from "../../src/TranchedCreditVault.sol";
 import {PolyStripVault} from "../../src/PolyStripVault.sol";
 import {PSpreadToken} from "../../src/tokens/PSpreadToken.sol";
 
+interface TrancheTokenView {
+    function withdraw(uint256 assets, address receiver, address owner) external returns (uint256);
+}
+
 contract PolyStripHandler is Test {
     MockUSDC public usdc;
     MockCTF public ctf;
@@ -27,7 +31,17 @@ contract PolyStripHandler is Test {
     address public juniorLp;
 
     uint256 public initialSeniorSharePrice;
+    bool public legAResolved;
+    bool public legBResolved;
     bool public settled;
+
+    // Ghost counters proving handler actions actually succeed
+    uint256 public ghost_strips;
+    uint256 public ghost_recombines;
+    uint256 public ghost_sweeps;
+    uint256 public ghost_claims;
+    uint256 public ghost_juniorDeposits;
+    uint256 public ghost_juniorWithdraws;
 
     constructor(
         MockUSDC usdc_,
@@ -59,8 +73,8 @@ contract PolyStripHandler is Test {
     }
 
     function strip(uint256 rawAmt) external {
-        if (settled) return;
-        uint256 amt = bound(rawAmt, 5e6, 20e6);
+        if (settled || legAResolved || legBResolved) return;
+        uint256 amt = bound(rawAmt, 5e6, 15e6);
         usdc.mint(trader, amt * 2);
         vm.startPrank(trader);
         usdc.approve(address(ctf), type(uint256).max);
@@ -70,7 +84,9 @@ contract PolyStripHandler is Test {
         ctf.splitPosition(address(usdc), bytes32(0), condA, sets, amt);
         ctf.splitPosition(address(usdc), bytes32(0), condB, sets, amt);
         ctf.setApprovalForAll(address(vault), true);
-        try vault.strip(edgeId, amt, 0) {} catch {}
+        try vault.strip(edgeId, amt, 0) {
+            ghost_strips++;
+        } catch {}
         vm.stopPrank();
     }
 
@@ -84,7 +100,9 @@ contract PolyStripHandler is Test {
         usdc.mint(trader, amt);
         vm.startPrank(trader);
         usdc.approve(address(vault), amt);
-        try vault.recombine(edgeId, amt, trader) {} catch {}
+        try vault.recombine(edgeId, amt, trader) {
+            ghost_recombines++;
+        } catch {}
         vm.stopPrank();
     }
 
@@ -98,11 +116,59 @@ contract PolyStripHandler is Test {
     }
 
     function withdrawSenior(uint256 rawAmt) external {
+        address sTok = address(creditVault.sPolyUSDC());
         uint256 maxW = creditVault.sPolyUSDC().maxWithdraw(seniorLp);
         if (maxW == 0) return;
         uint256 amt = bound(rawAmt, 1, maxW);
         vm.prank(seniorLp);
-        try creditVault.sPolyUSDC().withdraw(amt, seniorLp, seniorLp) {} catch {}
+        try TrancheTokenView(sTok).withdraw(amt, seniorLp, seniorLp) {} catch {}
+    }
+
+    function depositJunior(uint256 rawAmt) external {
+        uint256 amt = bound(rawAmt, 1e6, 30e6);
+        usdc.mint(juniorLp, amt);
+        vm.startPrank(juniorLp);
+        usdc.approve(address(creditVault.jPolyUSDC()), amt);
+        try creditVault.jPolyUSDC().deposit(amt, juniorLp) {
+            ghost_juniorDeposits++;
+        } catch {}
+        vm.stopPrank();
+    }
+
+    function withdrawJunior(uint256 rawAmt) external {
+        address jTok = address(creditVault.jPolyUSDC());
+        uint256 maxW = creditVault.jPolyUSDC().maxWithdraw(juniorLp);
+        if (maxW == 0) return;
+        uint256 amt = bound(rawAmt, 1, maxW);
+        vm.prank(juniorLp);
+        try TrancheTokenView(jTok).withdraw(amt, juniorLp, juniorLp) {
+            ghost_juniorWithdraws++;
+        } catch {}
+    }
+
+    function resolveOneLegAndSweep(bool resolveA, uint8 mode) external {
+        if (settled) return;
+        (, uint256 outstandingPar,,,,,,,) = vault.edgeStates(edgeId);
+        if (outstandingPar == 0) return;
+
+        uint256[] memory p = new uint256[](2);
+        if (resolveA && !legAResolved) {
+            // A = NO (full early floor repay) or 50/50 (partial sweptUsdc held in vault)
+            if (mode % 2 == 0) { p[0] = 0; p[1] = 1; } else { p[0] = 1; p[1] = 1; }
+            ctf.reportPayouts(condA, p);
+            legAResolved = true;
+            try vault.sweepEarlyResolution(edgeId) {
+                ghost_sweeps++;
+            } catch {}
+        } else if (!resolveA && !legBResolved) {
+            // B = YES (full early floor repay) or 50/50 (partial sweptUsdc held in vault)
+            if (mode % 2 == 0) { p[0] = 1; p[1] = 0; } else { p[0] = 1; p[1] = 1; }
+            ctf.reportPayouts(condB, p);
+            legBResolved = true;
+            try vault.sweepEarlyResolution(edgeId) {
+                ghost_sweeps++;
+            } catch {}
+        }
     }
 
     function settle(uint8 outcomeSeed) external {
@@ -110,21 +176,40 @@ contract PolyStripHandler is Test {
         uint256[] memory pA = new uint256[](2);
         uint256[] memory pB = new uint256[](2);
         uint8 m = outcomeSeed % 4;
-        if (m == 0) { pA[0] = 0; pA[1] = 1; pB[0] = 1; pB[1] = 0; } // (0, 1) target hit
+        if (m == 0) { pA[0] = 0; pA[1] = 1; pB[0] = 1; pB[1] = 0; } // (0, 1)
         else if (m == 1) { pA[0] = 0; pA[1] = 1; pB[0] = 0; pB[1] = 1; } // (0, 0)
         else if (m == 2) { pA[0] = 1; pA[1] = 0; pB[0] = 1; pB[1] = 0; } // (1, 1)
-        else { pA[0] = 1; pA[1] = 0; pB[0] = 1; pB[1] = 1; } // (1, 0.5) asymmetric 50/50
+        else { pA[0] = 1; pA[1] = 0; pB[0] = 1; pB[1] = 1; } // (1, 0.5)
 
-        ctf.reportPayouts(condA, pA);
-        ctf.reportPayouts(condB, pB);
+        if (!legAResolved) {
+            ctf.reportPayouts(condA, pA);
+            legAResolved = true;
+        }
+        if (!legBResolved) {
+            ctf.reportPayouts(condB, pB);
+            legBResolved = true;
+        }
         try vault.settleEdge(edgeId) {
             settled = true;
+        } catch {}
+    }
+
+    function claimSpread(uint256 rawAmt) external {
+        if (!settled) return;
+        address stTok = vault.getSpreadToken(edgeId);
+        if (stTok == address(0)) return;
+        uint256 bal = PSpreadToken(stTok).balanceOf(trader);
+        if (bal == 0) return;
+        uint256 amt = bound(rawAmt, 1, bal);
+        vm.prank(trader);
+        try vault.claimSpread(edgeId, amt) {
+            ghost_claims++;
         } catch {}
     }
 }
 
 /// @title PolyStripInvariantTest
-/// @notice Core invariant suite checking INV-1, INV-4, INV-5, and INV-10 across random action sequences.
+/// @notice Core invariant suite checking INV-1, INV-4, INV-5, and vault cash solvency across all lifecycle transitions.
 contract PolyStripInvariantTest is StdInvariant, Test {
     MockUSDC internal usdc;
     MockCTF internal ctf;
@@ -232,5 +317,29 @@ contract PolyStripInvariantTest is StdInvariant, Test {
         if (creditVault.juniorAssets() > 0) {
             assertGe(creditVault.sPolyUSDC().convertToAssets(1e12), handler.initialSeniorSharePrice());
         }
+    }
+
+    /// @notice Solvency: PolyStripVault always holds >= unclaimedSpreadPayouts + sweptUsdc.
+    function invariant_VaultCashSolvency() public view {
+        (,,, uint256 sweptUsdc,,,,,) = vault.edgeStates(edgeId);
+        assertGe(usdc.balanceOf(address(vault)), vault.unclaimedSpreadPayouts() + sweptUsdc);
+    }
+
+    /// @notice Smoke test proving handler actions (strip, recombine, sweep, settle, claim, junior LP) actually succeed.
+    function test_HandlerGhostCountersSucceed() public {
+        handler.strip(10e6);
+        handler.recombine(3e6);
+        handler.depositJunior(10e6);
+        handler.withdrawJunior(5e6);
+        handler.resolveOneLegAndSweep(true, 0);
+        handler.settle(0);
+        handler.claimSpread(7e6);
+
+        assertGt(handler.ghost_strips(), 0);
+        assertGt(handler.ghost_recombines(), 0);
+        assertGt(handler.ghost_sweeps(), 0);
+        assertGt(handler.ghost_claims(), 0);
+        assertGt(handler.ghost_juniorDeposits(), 0);
+        assertGt(handler.ghost_juniorWithdraws(), 0);
     }
 }
