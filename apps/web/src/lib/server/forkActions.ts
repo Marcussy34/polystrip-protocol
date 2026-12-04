@@ -252,6 +252,10 @@ export async function runCleanEdge(pairId?: string): Promise<DemoResponse> {
     args: [edgeId],
   });
 
+  if (existing.state === 3) {
+    return { mode: 'fork', txs: [], data: { edgeId, alreadyActive: true } };
+  }
+
   const txs: TxRef[] = [];
   if (existing.state === 0) {
     const approveHash = await wallet!.writeContract({
@@ -296,7 +300,7 @@ export async function runCleanEdge(pairId?: string): Promise<DemoResponse> {
     address: D.implicationRegistry,
     abi: REGISTRY_ABI,
     functionName: 'activateEdge',
-    args: [edgeId, 50_000_000n, quote, sig],
+    args: [edgeId, 30_000_000n, quote, sig],
   });
   txs.push(await waitTx(publicClient, activateHash, 'activateEdge'));
   return { mode: 'fork', txs, data: { edgeId } };
@@ -414,14 +418,14 @@ export async function runFlashCrash(pct: number): Promise<DemoResponse> {
     args: [traderAccount!.address],
   });
   if (loan[0] === 0n && !loan[2]) {
-    // Open 2x loan ($100 collateral at $1.15 mark, $50 debt = 50% LTV)
+    // Open 2x loan ($100.0000003 collateral at $1.15 mark, $50 debt = 50% LTV)
     const openHash = await traderWallet!.writeContract({
       account: traderAccount!,
       chain: forkChain,
       address: D.mockLendingVault,
       abi: MOCK_LENDING_ABI,
       functionName: 'openLoan',
-      args: [86_956_521n, 50_000_000n],
+      args: [86_956_522n, 50_000_000n],
     });
     txs.push(await waitTx(publicClient, openHash, 'openLoan (2x)'));
   }

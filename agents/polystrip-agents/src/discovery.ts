@@ -87,36 +87,54 @@ async function main() {
     return;
   }
 
-  // Approve USDC.e proposal bond ($5)
-  const approveHash = await wallet.writeContract({
-    address: deployments.usdcE,
-    abi: ERC20_ABI,
-    functionName: "approve",
-    args: [deployments.implicationRegistry, 50_000_000n],
-  });
-  await publicClient.waitForTransactionReceipt({ hash: approveHash });
-
-  // Use real fixture expectedEndUnix values from fork-questions.json (Dec 4 = 1796403600, Dec 5 = 1796490000)
-  const expectedEndA = BigInt(marketA.expectedEndUnix);
-  const expectedEndB = BigInt(marketB.expectedEndUnix);
-  const disputeBuffer = 2n * 86400n;
-
-  const proposeHash = await wallet.writeContract({
+  const existing = await publicClient.readContract({
     address: deployments.implicationRegistry,
     abi: REGISTRY_ABI,
-    functionName: "proposeEdge",
-    args: [marketA.conditionId, marketB.conditionId, expectedEndA, expectedEndB, disputeBuffer, evidenceHash],
+    functionName: "getEdge",
+    args: [edgeId],
   });
-  await publicClient.waitForTransactionReceipt({ hash: proposeHash });
-  console.log(
-    JSON.stringify({
-      agent: "discovery",
-      action: careless ? "propose_careless_trap" : "propose_clean",
-      edgeId,
-      trapClass: careless ? "DATE_MISMATCH" : null,
-      tx: proposeHash,
-    })
-  );
+
+  if (existing.state === 0) {
+    // Approve USDC.e proposal bond ($5)
+    const approveHash = await wallet.writeContract({
+      address: deployments.usdcE,
+      abi: ERC20_ABI,
+      functionName: "approve",
+      args: [deployments.implicationRegistry, 50_000_000n],
+    });
+    await publicClient.waitForTransactionReceipt({ hash: approveHash });
+
+    // Use real fixture expectedEndUnix values from fork-questions.json (Dec 4 = 1796403600, Dec 5 = 1796490000)
+    const expectedEndA = BigInt(marketA.expectedEndUnix);
+    const expectedEndB = BigInt(marketB.expectedEndUnix);
+    const disputeBuffer = 2n * 86400n;
+
+    const proposeHash = await wallet.writeContract({
+      address: deployments.implicationRegistry,
+      abi: REGISTRY_ABI,
+      functionName: "proposeEdge",
+      args: [marketA.conditionId, marketB.conditionId, expectedEndA, expectedEndB, disputeBuffer, evidenceHash],
+    });
+    await publicClient.waitForTransactionReceipt({ hash: proposeHash });
+    console.log(
+      JSON.stringify({
+        agent: "discovery",
+        action: careless ? "propose_careless_trap" : "propose_clean",
+        edgeId,
+        trapClass: careless ? "DATE_MISMATCH" : null,
+        tx: proposeHash,
+      })
+    );
+  } else {
+    console.log(
+      JSON.stringify({
+        agent: "discovery",
+        action: "already_proposed",
+        edgeId,
+        state: existing.state,
+      })
+    );
+  }
 
   if (activate && !careless) {
     await publicClient.request({ method: "evm_increaseTime" as any, params: [305] as any });

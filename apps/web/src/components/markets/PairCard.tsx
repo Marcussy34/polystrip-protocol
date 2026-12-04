@@ -42,17 +42,21 @@ export function PairCard({ edge, now, metrics }: { edge: Edge; now: number; metr
       <dl className="grid grid-cols-2 gap-3">
         <div>
           <dt className="text-[11px] text-dim">Pair price · per pair</dt>
-          <dd className="num text-[15px] text-ink">{metrics ? price(metrics.pairPrice) : '—'}</dd>
+          <dd className="num text-[15px] text-ink">{dead ? '—' : metrics ? price(metrics.pairPrice) : '—'}</dd>
         </div>
         <div>
           <dt className="text-[11px] text-dim">Capital efficiency</dt>
-          <dd className="num text-[15px] font-bold text-cyan">{metrics ? ratio(metrics.efficiency) : '—'}</dd>
+          <dd className={cn('num text-[15px] font-bold', dead ? 'text-crimson' : 'text-cyan')}>
+            {dead ? 'INVALID' : metrics ? ratio(metrics.efficiency) : '—'}
+          </dd>
         </div>
       </dl>
       <div>
         <div className="flex justify-between text-[11px] text-dim">
           <span>Capacity</span>
-          <span className="num">{cap === 0n ? 'opens after warmup' : `${usd(edge.usedCapacityUsdc)} of ${usd(cap)}`}</span>
+          <span className="num">
+            {dead ? 'blocked · slashed' : cap === 0n ? 'opens after warmup' : `${usd(edge.usedCapacityUsdc)} of ${usd(cap)}`}
+          </span>
         </div>
         <div className="mt-1 h-1.5 bg-white/[0.06]">
           <div className="h-full bg-cyan/70 transition-[width] duration-300" style={{ width: `${used}%` }} />

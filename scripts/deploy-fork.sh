@@ -54,5 +54,9 @@ echo "Running DeployFork.s.sol..."
 cd "$ROOT_DIR/contracts"
 forge script script/DeployFork.s.sol:DeployFork --rpc-url "$FORK_RPC" --broadcast
 
+SNAP_ID="$(cast rpc --rpc-url "$FORK_RPC" evm_snapshot | tr -d '"[:space:]')"
+echo "$SNAP_ID" > "$ROOT_DIR/.fork-snapshot-id"
+
 echo "Done! Deployment manifest saved to packages/shared/src/deployments.json."
+echo "Saved post-deploy evm_snapshot ($SNAP_ID) to .fork-snapshot-id for instant UI Reset demo."
 echo "Note: cleared EIP-7702 code and deployed contracts persist in anvil-state.json once you stop fork-start.sh with Ctrl-C."

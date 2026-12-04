@@ -17,6 +17,7 @@ contracts/out/
 contracts/cache/
 contracts/broadcast/
 anvil-state.json
+.fork-snapshot-id
 
 # OS / Editor
 .DS_Store

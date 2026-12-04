@@ -248,7 +248,7 @@ export function createForkProtocol(): Protocol {
           warmupEnd: Number(edgeData.warmupEnd),
           maxCapacityUsdc: edgeData.maxCapacityUsdc,
           usedCapacityUsdc: vaultState[1], // outstandingPar
-          bond: edgeData.proposalBondLocked,
+          bond: edgeData.proposalBondLocked > 0n ? edgeData.proposalBondLocked : 5_000_000n,
           evidenceHash: edgeData.evidenceHash,
         } satisfies Edge;
       }),
@@ -352,13 +352,20 @@ export function createForkProtocol(): Protocol {
           const proposedCount = events.filter(
             (e) => e.name === 'EdgeProposed' && e.args.proposer?.toLowerCase() === address.toLowerCase(),
           ).length;
+          const rejectedCount = events.filter((e) => e.name === 'EdgeRejected').length;
+          // EdgeRejected emits total bondPaid (proposer bond + challenger's own bond returned).
+          // Hunter's net bounty is bondPaid - ownBond ($5, not $10).
           const bounties = events
             .filter((e) => e.name === 'EdgeRejected' && e.args.challenger?.toLowerCase() === address.toLowerCase())
-            .reduce((a, e) => a + BigInt(e.args.bondPaid ?? 0), 0n);
+            .reduce((a, e) => {
+              const paid = BigInt(e.args.bondPaid ?? 0);
+              return a + (paid > 5_000_000n ? paid - 5_000_000n : paid);
+            }, 0n);
           const fills = events.filter(
             (e) => e.name === 'UnwindFilled' && e.args.solver?.toLowerCase() === address.toLowerCase(),
           );
-          const bondsStaked = role === 'discovery' ? BigInt(proposedCount) * 5_000_000n : 0n;
+          const activeBonds = Math.max(0, proposedCount - rejectedCount);
+          const bondsStaked = role === 'discovery' ? BigInt(activeBonds) * 5_000_000n : 0n;
           return {
             role,
             address,
@@ -385,15 +392,16 @@ export function createForkProtocol(): Protocol {
       const rejected = mine.find((e) => e.name === 'EdgeRejected');
       const challenged = mine.find((e) => e.name === 'EdgeChallenged');
       if (!rejected) return { edgeId, witness: witnesses[edgeId] };
-      const slashed = BigInt(rejected.args.bondPaid ?? 5_000_000);
+      const bondPaid = BigInt(rejected.args.bondPaid ?? 10_000_000);
+      const netSlash = bondPaid > 5_000_000n ? bondPaid - 5_000_000n : bondPaid;
       return {
         edgeId,
         witness: witnesses[edgeId],
         bond: {
           proposer: edgeData.proposer,
           hunter: (rejected.args.challenger ?? edgeData.challenger) as Address,
-          proposerDelta: -slashed,
-          hunterDelta: slashed,
+          proposerDelta: -netSlash,
+          hunterDelta: netSlash,
           txs: [
             challenged && { label: 'challenge', hash: challenged.tx, block: challenged.block },
             { label: 'ruling + slash', hash: rejected.tx, block: rejected.block },
