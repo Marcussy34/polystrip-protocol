@@ -65,23 +65,33 @@ Because Polymarket V1 resolution rules are written in plain English, PolyStrip r
 
 ## What Live Demo We Show
 
-Because ETHGlobal Agentic Markets is an async online hackathon, our 3-minute video and live web app showcase **100% real Polygon Mainnet (`Chain ID 137`) transactions on PolygonScan** for the entire lifecycle, paired with a clearly labeled Anvil Fork stress-test clip strictly for counterfactual events you cannot force on mainnet:
+Our 3-minute video and local demo run on a **pinned Polygon Mainnet Anvil Fork (`anvil --chain-id 31337`, block `98,393,649`)** interacting directly with Polygon's real Polymarket V1 CTF (`0x4D97...`), real `UmaCtfAdapter` (`0x6507...`), real UMA `OptimisticOracleV3` (`0x5953...`), and real Uniswap v4 `PoolManager` (`0x6736...`):
 
-1. **Beat 1: Live Adversarial Rule-Trap Slashing (Real Polygon Mainnet)**
-   A careless Discovery Agent proposes a real Polymarket V1 pair with a rule mismatch in its onchain `ancillaryData` (for example, "above `$1,800` on the later date" paired with "above `$1,600` on the earlier date"). During the `$0`-cap warmup window, our Hunter Agent dissects both rule strings, submits a structured counterexample witness onchain, settles the dispute on our Mainnet demo registry, kills the edge, and wins the real `$5 USDC.e` bond on PolygonScan before a single dollar of saver capital enters.
-2. **Beat 2: Live Strip, Gasless Unwind, and Real Settlement (Real Polygon Mainnet)**
-   A clean verified daily pair (`"Ethereum above ___ on December 5?"`, `version: "v1"`, `USDC.e` collateral) clears warmup. A trader strips `10` real Polymarket ERC-1155 shares inside `PolyStripVault`, receives the advance (about `$9.967 USDC.e`) immediately on PolygonScan, and holds the pure `pSpread` range upside. We record a real gasless `IntentUnwind` exit on a second strip, then after Polymarket's real `UmaCtfAdapter` (`0x65070BE9...`, `600s` liveness) resolves about 12 minutes after the 12:00 pm ET close, we record `settleEdge()` redeeming real `USDC.e` on PolygonScan.
-3. **Beat 3: Counterfactual Flash-Crash and 50/50 Split Stress Test (Anvil Polygon Fork)**
-   In our labeled fork stress-test panel pinned to live Polygon state, we trigger a 45% interim price crash: on the left, a 2x Gondor/Morpho-style loan gets liquidated and wiped out; on the right, our stripped `pSpread` position survives completely untouched. We also force an asymmetric `[1, 1]` 50/50 split resolution to prove the Junior Tranche absorbs the `$0.50` deficit while Senior `sPolyUSDC` savers stay 100% whole.
+1. **Beat 1: Adversarial Rule-Trap Slashing**
+   A careless Discovery Agent proposes a real Polymarket V1 pair with a date mismatch in its onchain `ancillaryData` (`"ETH > $1,800 on Dec 5"` paired with `"ETH > $1,600 on Dec 4"`). During the `$0`-cap warmup window, our Hunter Agent dissects both onchain rule strings, submits a structured counterexample witness, settles the dispute via `FastChallengeArbitrator`, kills the edge, and wins the `$5 USDC.e` bond before a single dollar of saver capital enters.
+2. **Beat 2: Strip, Gasless Unwind, Settlement & Uniswap v4 Dynamic-Fee Exit**
+   A clean verified pair (`"ETH > $1,800 on Dec 4"` `=>` `"ETH > $1,600 on Dec 4"`) clears warmup. A trader strips `10` real Polymarket ERC-1155 shares inside `PolyStripVault`, receives the advance immediately, and holds the pure `pSpread` range upside. Our Exit Solver Agent fills a gasless EIP-712 `IntentUnwind` + `ERC20Permit` order for `4` shares, then we resolve both legs on the fork, run the Settlement Keeper (`settleEdge()`), and claim `pSpread` payouts (`claimSpread()`). Meanwhile, `sPolyUSDC` savers can exit immediately through our Uniswap v4 `sPolyUSDC / USDC.e` pool powered by `UtilizationFeeHook`.
+3. **Beat 3: Counterfactual Flash-Crash & 50/50 Split Stress Tests**
+   Verified via Foundry fork tests on block `98,393,649`: a 45% interim price crash liquidates a 2x Gondor/Morpho-style loan (`MockLendingVault`) while PolyStrip's `pSpread` survives untouched; and an asymmetric `[1, 1]` 50/50 split resolution proves `jPolyUSDC` absorbs the `$0.50` deficit while Senior `sPolyUSDC` stays 100% whole.
 
 ## Reproducible Build & Test Setup
 
 ```bash
+# Install Solidity dependencies & build
 cd contracts
 forge install foundry-rs/forge-std OpenZeppelin/openzeppelin-contracts@v5.7.0 Uniswap/v4-core Uniswap/v4-periphery --no-git
 forge build
+
+# Run unit, fork (block 98,393,649), and invariant suites
 forge test --match-path "test/unit/*"
 POLYGON_ARCHIVE_RPC=https://polygon.drpc.org forge test --match-path "test/fork/*"
+forge test --match-path "test/invariant/*"
+
+# Install JS workspace & run 19-case offline agent rule-audit eval suite
+cd ..
+pnpm install
+pnpm -r build
+pnpm --filter @polystrip/agents eval
 ```
 
 ### Local Polygon Fork Demo (`anvil --chain-id 31337`)
@@ -90,16 +100,38 @@ POLYGON_ARCHIVE_RPC=https://polygon.drpc.org forge test --match-path "test/fork/
 # Terminal 1: start pinned Polygon fork (Ctrl-C persists anvil-state.json)
 ./scripts/fork-start.sh
 
-# Terminal 2: clear Polygon EIP-7702 delegation code on Anvil default keys, deploy & seed $35/$15
+# Terminal 2: clear EIP-7702 code on Anvil keys, deploy contracts + Uniswap v4 pool, seed $35/$15
 ./scripts/deploy-fork.sh
+
+# Terminal 2: run the full 9-step agent + trader + settlement demo end-to-end
+./scripts/demo-run.sh
 ```
 
 > **Note on Anvil default keys:** On Polygon Mainnet, Anvil's default test accounts carry live EIP-7702 sweeper-bot delegation code that rejects ERC-1155 `onERC1155BatchReceived` callbacks. `scripts/deploy-fork.sh` clears their code via `anvil_setCode <addr> 0x`, which persists in `anvil-state.json`.
 
+## Test Suite & Gas Benchmarks (`forge snapshot`)
+
+| Suite | Result | Highlights |
+| --- | --- | --- |
+| **Unit (`PolyStripCoreUnitTest`)** | **7 / 7 PASS** | 17 golden pricing vectors, 70/20/10 split, Junior→Senior waterfall, inflation defense, pause exits, 257-run strip+recombine fuzz, early-repaid sweep/recombine/claim accounting |
+| **Polygon Fork Recipes (`ForkRecipesTest`)** | **6 / 6 PASS** | Real Polygon CTF split, asymmetric `[1,1]`, global redeem burn, dust, wrong-oracle revert, real OOv3 `$500` dispute |
+| **Polygon Fork E2E (`PolyStripForkTest`)** | **7 / 7 PASS** | All 9 payout matrix states, global redeem virtualization, 50/50 split solvency, warmup MEV block, real OOv3 arbitration, 45% flash crash vs 2x loan, gasless `IntentUnwind` |
+| **Uniswap v4 Hook (`UtilizationFeeHookForkTest`)** | **1 / 1 PASS** | `HOOK-1`: monotonic fee scaling (`0.05% → 1.00% → 5.00%`) + live `sPolyUSDC → USDC.e` swaps on Polygon `PoolManager` (`564,673` gas) |
+| **Invariants (`PolyStripInvariantTest`)** | **5 / 5 PASS** | 256 runs × 16,384 calls (`65,536` calls): `INV-1`, `INV-4`, `INV-5`, `invariant_VaultCashSolvency`, and ghost-counter liveness |
+| **Agent Rule-Audit Eval (`@polystrip/agents`)** | **19 / 19 PASS** | Deterministic 9-class trap detection, single-candle witness consistency, clause-specific quotes |
+
+Snapshot highlights (full output in [`contracts/.gas-snapshot`](./contracts/.gas-snapshot)):
+- `UtilizationFeeHookForkTest::test_HookFeeTracksUtilization()` — `564,673` gas
+- `PolyStripForkTest::test_WarmupBlocksMevDrain()` — `858,482` gas
+- `PolyStripForkTest::test_FillUnwind_TraderHasNoGas()` — `2,305,060` gas (full setup + split + strip + permit + solver unwind)
+- `PolyStripForkTest::test_AsymmetricFiftyFiftySplitSolvency()` — `2,433,119` gas
+- `PolyStripForkTest::test_FlashCrashZeroLiquidationVsMorpho2x()` — `2,741,652` gas
+- `PolyStripCoreUnitTest::testFuzz_StripRecombineNeverProfits` — `257` runs, median `1,616,502` gas
+
 ## Uniswap v4 Integration (`Build with Uniswap`)
 
 - **Dynamic-fee hook:** [`contracts/src/hooks/UtilizationFeeHook.sol`](./contracts/src/hooks/UtilizationFeeHook.sol) (lines `23–78`: piecewise-linear utilization fee curve `0.05% → 1.00% → 5.00%` + `beforeSwap` returning `fee | LPFeeLibrary.OVERRIDE_FEE_FLAG`)
-- **CREATE2 `HookMiner` deployment & `sPolyUSDC / USDC.e` pool initialization:** [`contracts/script/DeployFork.s.sol`](./contracts/script/DeployFork.s.sol) (lines `85–152`, targeting Polygon `PoolManager` `0x67366782805870060151383F4BbFF9daB53e5cD6`)
+- **CREATE2 `HookMiner` deployment & `sPolyUSDC / USDC.e` pool initialization:** [`contracts/script/DeployFork.s.sol`](./contracts/script/DeployFork.s.sol) (lines `91–151`, targeting Polygon `PoolManager` `0x67366782805870060151383F4BbFF9daB53e5cD6`)
 - **Polygon fork swap verification (`HOOK-1`):** [`contracts/test/fork/UtilizationFeeHook.t.sol`](./contracts/test/fork/UtilizationFeeHook.t.sol) (`test_HookFeeTracksUtilization`)
 - **Developer feedback:** [`FEEDBACK.md`](./FEEDBACK.md)
 
