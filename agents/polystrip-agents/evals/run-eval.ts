@@ -5,6 +5,7 @@ import { keccak256, toBytes } from "viem";
 import {
   auditImplicationPair,
   computePolymarketTakerFeeUsd,
+  evaluateRuleOnWorld,
   evaluateUnwindProfitability,
 } from "@polystrip/shared";
 
@@ -27,23 +28,45 @@ const lines = fs
 let passed = 0;
 let failed = 0;
 
+const SAME_CANDLE_TRAPS = new Set(["DIRECTION", "COMPARATOR_MISMATCH", "TOUCH_VS_CLOSE"]);
+
 for (const row of lines) {
   const edgeId = keccak256(toBytes(row.id));
   const res = auditImplicationPair(edgeId, row.ancillaryA, row.ancillaryB, {
     clarificationChanged: row.clarificationChanged,
   });
 
-  const ok =
+  let ok =
     res.validImplication === row.valid &&
-    (!row.expectedTrap || res.trapClass === row.expectedTrap) &&
-    (row.valid ||
-      (res.witness !== undefined &&
-        row.ancillaryA.includes(res.witness.quotes.a) &&
-        row.ancillaryB.includes(res.witness.quotes.b)));
+    (!row.expectedTrap || res.trapClass === row.expectedTrap);
+
+  if (!row.valid) {
+    ok =
+      ok &&
+      res.witness !== undefined &&
+      row.ancillaryA.includes(res.witness.quotes.a) &&
+      row.ancillaryB.includes(res.witness.quotes.b);
+
+    // Witness world consistency check:
+    // 1. Same-candle traps must emit exactly 1 world point (never two conflicting closes for the same candle).
+    // 2. For binary counterexamples (resolves.b === "NO" and not CLARIFICATION_DRIFT), evaluating rule A and B on world must yield A=YES, B=NO.
+    if (ok && res.witness && res.parsedA && res.parsedB) {
+      if (SAME_CANDLE_TRAPS.has(res.witness.trapClass)) {
+        ok = ok && res.witness.world.length === 1;
+      }
+      if (res.witness.resolves.b === "NO" && res.witness.trapClass !== "CLARIFICATION_DRIFT") {
+        const evalA = evaluateRuleOnWorld(res.parsedA, res.witness.world);
+        const evalB = evaluateRuleOnWorld(res.parsedB, res.witness.world);
+        ok = ok && evalA === "YES" && evalB === "NO";
+      }
+    }
+  }
 
   if (ok) {
     passed++;
-    console.log(`[PASS] ${row.id} -> valid=${res.validImplication} trap=${res.trapClass ?? "none"}`);
+    console.log(
+      `[PASS] ${row.id} -> valid=${res.validImplication} trap=${res.trapClass ?? "none"} worldPts=${res.witness?.world.length ?? 0}`
+    );
   } else {
     failed++;
     console.error(`[FAIL] ${row.id} -> got valid=${res.validImplication} trap=${res.trapClass}`, res);
@@ -75,7 +98,7 @@ const badUnwind = evaluateUnwindProfitability({
   spreadAmount: 10_000_000n,
   bidYesB: 190_000n,
   bidNoA: 946_000n,
-  minUsdcOut: 1_500_000n, // demands more than max $1.34
+  minUsdcOut: 1_500_000n,
 });
 if (!badUnwind.profitable) {
   passed++;
