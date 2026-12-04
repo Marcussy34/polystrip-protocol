@@ -1,11 +1,23 @@
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# Node / pnpm
 node_modules/
 .next/
 dist/
-out/
-cache/
-broadcast/
-.env
-.env.local
+build/
+.turbo/
+*.tsbuildinfo
+
+# Foundry
+contracts/lib/
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+anvil-state.json
+
+# OS / Editor
 .DS_Store
 *.log
-.firecrawl/

@@ -1,6 +1,6 @@
 # PolyStrip
 
-> **Full Technical Specification:** See [PRD.md](./PRD.md) for the complete protocol design, Polygon Mainnet contract addresses, Polymarket CTF plumbing, economic math, agent market game theory, and the 72-hour ETHGlobal Agentic Markets build plan.
+> **Full Technical Specification:** See [PRD.md](./PRD.md) for the complete protocol design, Polygon Mainnet contract addresses, Polymarket CTF plumbing, economic math, and agent market game theory. See [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) for the active **fork-only (`anvil --chain-id 31337`, pinned to Polygon block `98,393,649`) + Uniswap v4 `UtilizationFeeHook`** build plan.
 
 ## One-Liner
 
@@ -73,3 +73,7 @@ Because ETHGlobal Agentic Markets is an async online hackathon, our 3-minute vid
    A clean verified daily pair (`"Ethereum above ___ on December 5?"`, `version: "v1"`, `USDC.e` collateral) clears warmup. A trader strips `10` real Polymarket ERC-1155 shares inside `PolyStripVault`, receives the advance (about `$9.967 USDC.e`) immediately on PolygonScan, and holds the pure `pSpread` range upside. We record a real gasless `IntentUnwind` exit on a second strip, then after Polymarket's real `UmaCtfAdapter` (`0x65070BE9...`, `600s` liveness) resolves about 12 minutes after the 12:00 pm ET close, we record `settleEdge()` redeeming real `USDC.e` on PolygonScan.
 3. **Beat 3: Counterfactual Flash-Crash and 50/50 Split Stress Test (Anvil Polygon Fork)**
    In our labeled fork stress-test panel pinned to live Polygon state, we trigger a 45% interim price crash: on the left, a 2x Gondor/Morpho-style loan gets liquidated and wiped out; on the right, our stripped `pSpread` position survives completely untouched. We also force an asymmetric `[1, 1]` 50/50 split resolution to prove the Junior Tranche absorbs the `$0.50` deficit while Senior `sPolyUSDC` savers stay 100% whole.
+
+## AI Usage Disclosure
+
+Per ETHGlobal rules, all planning specifications ([PRD.md](./PRD.md), [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md), [frontend_handoff.md](./frontend_handoff.md)) are committed in this repository. AI coding assistants were used to assist with spec drafting, Solidity contract scaffolding, Foundry test generation, agent runtime scripts, and frontend UI components, with human review and onchain fork verification at every step.

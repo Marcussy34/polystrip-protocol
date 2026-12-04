@@ -1,5 +1,7 @@
 # PolyStrip: Product Requirements Document (PRD)
 
+> **Scope Note (Dec 4, 2026):** For the ETHGlobal Agentic Markets submission, the team pivoted to a **fork-only execution** (`anvil --chain-id 31337` pinned to Polygon Mainnet block `98,393,649`, interacting with real Polymarket V1 CTF, `UmaCtfAdapter`, UMA `OptimisticOracleV3`, and Uniswap v4 `PoolManager`) and promoted the Uniswap v4 `UtilizationFeeHook` + `sPolyUSDC / USDC.e` pool into the submission plan. **[IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) supersedes Sections 7 and 8** of this PRD for demo topology, chain ID, and schedule.
+
 - **Target Event:** ETHGlobal Agentic Markets (async online hackathon; hacking runs Thu Dec 3, 12:00 pm EST to Sun Dec 6, 12:00 pm EST, a 72-hour build; live finalist judging Mon Dec 7; closing Dec 10, 2026)
 - **Primary Objective:** ETHGlobal Top 10 Finalist (pure engineering depth, novel mechanism, verifiable live Polygon Mainnet PolygonScan transactions; zero forced sponsor bloat)
 - **Target Network:** **Hybrid Real Polygon Mainnet (`Chain ID 137`) + Counterfactual Anvil Fork Stress Harness**

@@ -1,0 +1,13 @@
+{
+  "name": "polystrip-protocol",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "pnpm -r build",
+    "test:contracts": "cd contracts && forge test",
+    "test:unit": "cd contracts && forge test --match-path 'test/unit/*'",
+    "test:fork": "cd contracts && forge test --match-path 'test/fork/*'",
+    "test:invariant": "cd contracts && forge test --match-path 'test/invariant/*'",
+    "dev:web": "pnpm --filter web dev"
+  }
+}
