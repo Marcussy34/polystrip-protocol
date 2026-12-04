@@ -7,6 +7,7 @@ import {
   ERC20_ABI,
   REGISTRY_ABI,
   auditImplicationPair,
+  generateLlmExplanation,
   loadDeployments,
   signClobQuote,
 } from "@polystrip/shared";
@@ -33,7 +34,7 @@ async function main() {
 
   const deployments = loadDeployments();
   const publicClient = makePublicClient();
-  const { account, wallet } = makeWalletClient(DISCOVERY_PK);
+  const { wallet } = makeWalletClient(DISCOVERY_PK);
 
   const dir = path.dirname(fileURLToPath(import.meta.url));
   const fixturesDir = path.resolve(dir, "../../../packages/shared/src/fixtures");
@@ -59,15 +60,16 @@ async function main() {
     args: [marketA.conditionId, marketB.conditionId],
   });
 
+  let explanation: string | undefined;
   if (!careless) {
     const audit = auditImplicationPair(edgeId, ancA, ancB);
     if (!audit.validImplication) {
-      console.log(`[DiscoveryAgent] Refusing invalid pair (${audit.trapClass}): ${audit.reason}`);
+      console.log(JSON.stringify({ agent: "discovery", action: "rejected_locally", edgeId, trapClass: audit.trapClass }));
       return;
     }
-    console.log(`[DiscoveryAgent] Verified valid pair: ${audit.reason}`);
-  } else {
-    console.log(`[DiscoveryAgent --careless] Planting DATE_MISMATCH trap: ${marketA.title} => ${marketB.title}`);
+    explanation = await generateLlmExplanation(
+      `In 1-2 plain sentences, explain why Polymarket Market A logically implies Market B.\nMarket A: ${ancA}\nMarket B: ${ancB}`
+    );
   }
 
   const evidencePayload = {
@@ -76,11 +78,12 @@ async function main() {
     a: { conditionId: marketA.conditionId, questionId: marketA.questionId, adapter: deployments.umaCtfAdapter },
     b: { conditionId: marketB.conditionId, questionId: marketB.questionId, adapter: deployments.umaCtfAdapter },
     carelessMode: careless,
+    ...(explanation ? { explanation } : {}),
   };
   const evidenceHash = keccak256(toBytes(JSON.stringify(evidencePayload)));
 
   if (dryRun) {
-    console.log("[DiscoveryAgent --dry-run] Would propose edgeId:", edgeId, "evidenceHash:", evidenceHash);
+    console.log(JSON.stringify({ agent: "discovery", action: "dry_run", edgeId, evidenceHash }));
     return;
   }
 
@@ -93,21 +96,29 @@ async function main() {
   });
   await publicClient.waitForTransactionReceipt({ hash: approveHash });
 
-  const block = await publicClient.getBlock();
-  const expectedEnd = block.timestamp + 2n * 86400n;
+  // Use real fixture expectedEndUnix values from fork-questions.json (Dec 4 = 1796403600, Dec 5 = 1796490000)
+  const expectedEndA = BigInt(marketA.expectedEndUnix);
+  const expectedEndB = BigInt(marketB.expectedEndUnix);
   const disputeBuffer = 2n * 86400n;
 
   const proposeHash = await wallet.writeContract({
     address: deployments.implicationRegistry,
     abi: REGISTRY_ABI,
     functionName: "proposeEdge",
-    args: [marketA.conditionId, marketB.conditionId, expectedEnd, expectedEnd, disputeBuffer, evidenceHash],
+    args: [marketA.conditionId, marketB.conditionId, expectedEndA, expectedEndB, disputeBuffer, evidenceHash],
   });
   await publicClient.waitForTransactionReceipt({ hash: proposeHash });
-  console.log(`[DiscoveryAgent] Proposed edge ${edgeId} | tx: ${proposeHash}`);
+  console.log(
+    JSON.stringify({
+      agent: "discovery",
+      action: careless ? "propose_careless_trap" : "propose_clean",
+      edgeId,
+      trapClass: careless ? "DATE_MISMATCH" : null,
+      tx: proposeHash,
+    })
+  );
 
   if (activate && !careless) {
-    // Advance Anvil time past warmupPeriod (300s) and sign fixed fork ClobQuote
     await publicClient.request({ method: "evm_increaseTime" as any, params: [305] as any });
     await publicClient.request({ method: "evm_mine" as any, params: [] as any });
     const latest = await publicClient.getBlock();
@@ -129,7 +140,15 @@ async function main() {
       args: [edgeId, 30_000_000n, quote, sig],
     });
     await publicClient.waitForTransactionReceipt({ hash: actHash });
-    console.log(`[DiscoveryAgent] Activated edge ${edgeId} (cap $30) | tx: ${actHash}`);
+    console.log(
+      JSON.stringify({
+        agent: "discovery",
+        action: "activate_edge",
+        edgeId,
+        trapClass: null,
+        tx: actHash,
+      })
+    );
   }
 }
 

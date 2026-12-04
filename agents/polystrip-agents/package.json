@@ -10,6 +10,7 @@
     "solver": "tsx src/solver.ts",
     "keeper": "tsx src/keeper.ts",
     "fork-resolve": "tsx src/fork-resolve.ts",
+    "demo-strip": "tsx src/demo-strip.ts",
     "eval": "tsx evals/run-eval.ts"
   },
   "dependencies": {

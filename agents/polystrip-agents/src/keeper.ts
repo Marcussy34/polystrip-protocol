@@ -59,7 +59,7 @@ async function main() {
         args: [edgeId],
       });
       await publicClient.waitForTransactionReceipt({ hash: tx });
-      console.log(`[SettlementKeeper] Settled edge ${edgeId} | tx: ${tx}`);
+      console.log(JSON.stringify({ agent: "keeper", action: "settle_edge", edgeId, trapClass: null, tx }));
     } else if (denA > 0n || denB > 0n) {
       try {
         const tx = await wallet.writeContract({
@@ -69,9 +69,20 @@ async function main() {
           args: [edgeId],
         });
         await publicClient.waitForTransactionReceipt({ hash: tx });
-        console.log(`[SettlementKeeper] Swept early leg on edge ${edgeId} | tx: ${tx}`);
-      } catch {
-        console.log(`[SettlementKeeper] Early leg on edge ${edgeId} paid $0; waiting for other leg.`);
+        console.log(JSON.stringify({ agent: "keeper", action: "sweep_early", edgeId, trapClass: null, tx }));
+      } catch (err: any) {
+        const msg = String(err?.shortMessage ?? err?.message ?? err);
+        const isNothingToSweep = msg.includes("NothingToSweep") || msg.includes("0x");
+        console.log(
+          JSON.stringify({
+            agent: "keeper",
+            action: isNothingToSweep ? "sweep_skipped_zero_payout" : "sweep_reverted",
+            edgeId,
+            trapClass: null,
+            tx: null,
+            reason: msg.slice(0, 160),
+          })
+        );
       }
     }
   }

@@ -20,10 +20,14 @@ export const polygonForkChain: Chain = {
   rpcUrls: { default: { http: [FORK_RPC_URL] } },
 };
 
+function forkTransport() {
+  return http(FORK_RPC_URL, { timeout: 60_000, retryCount: 3 });
+}
+
 export function makePublicClient() {
   return createPublicClient({
     chain: polygonForkChain,
-    transport: http(FORK_RPC_URL),
+    transport: forkTransport(),
   });
 }
 
@@ -34,7 +38,7 @@ export function makeWalletClient(privateKey: Hex) {
     wallet: createWalletClient({
       account,
       chain: polygonForkChain,
-      transport: http(FORK_RPC_URL),
+      transport: forkTransport(),
     }),
   };
 }
@@ -51,4 +55,19 @@ export async function readOnchainAncillaryData(
     args: [questionId],
   });
   return hexToString(q[11]);
+}
+
+export async function readOnchainClarifications(
+  adapterAddress: Address,
+  questionId: Hex,
+  creator: Address
+): Promise<Array<{ timestamp: bigint; update: string }>> {
+  const client = makePublicClient();
+  const updates = await client.readContract({
+    address: adapterAddress,
+    abi: UMA_CTF_ADAPTER_ABI,
+    functionName: "getUpdates",
+    args: [questionId, creator],
+  });
+  return updates.map((u) => ({ timestamp: u.timestamp, update: hexToString(u.update) }));
 }

@@ -1,6 +1,10 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Hex } from "viem";
 import {
   ERC20_ABI,
+  REGISTRY_ABI,
   UNWIND_ROUTER_ABI,
   VAULT_ABI,
   evaluateUnwindProfitability,
@@ -15,14 +19,24 @@ const SOLVER_PK = (process.env.SOLVER_AGENT_KEY ??
 const TRADER_PK = (process.env.TRADER_KEY ??
   "0x92db14e403b83dfe3df233f83dfa3a0d7096f21ca9b0d6d6b8d88b2b4ec1564e") as Hex;
 
+interface QuoteFixture {
+  pairs: Record<
+    string,
+    { conditionIdA: Hex; conditionIdB: Hex; askYesB: number; askNoA: number; bidYesB: number; bidNoA: number }
+  >;
+}
+
 /**
- * Exit Solver Agent: evaluates profitability net of Polymarket taker fees (C * rate * p * (1 - p))
+ * Exit Solver Agent: looks up live/fixture bids from fork-quotes.json for the edge's pair,
+ * verifies profitability net of Polymarket taker fees (C * rate * p * (1 - p)),
  * and fills a trader's gasless EIP-712 UnwindIntent + ERC-2612 permit atomically.
+ *
  * Usage: pnpm --filter @polystrip/agents solver -- <edgeId> [spreadAmount6Dec]
  */
 async function main() {
-  const edgeId = process.argv[2] as Hex | undefined;
-  const spreadAmount = BigInt(process.argv[3] ?? "10000000"); // default 10 shares
+  const positional = process.argv.slice(2).filter((a) => a !== "--");
+  const edgeId = positional[0] as Hex | undefined;
+  const spreadAmount = BigInt(positional[1] ?? "5000000"); // default 5 shares (half of 10-share strip)
   if (!edgeId) {
     console.error("Usage: tsx src/solver.ts <edgeId> [spreadAmount6Dec]");
     process.exit(1);
@@ -33,6 +47,29 @@ async function main() {
   const { account: traderAccount } = makeWalletClient(TRADER_PK);
   const { wallet: solverWallet } = makeWalletClient(SOLVER_PK);
 
+  const edge = await publicClient.readContract({
+    address: deployments.implicationRegistry,
+    abi: REGISTRY_ABI,
+    functionName: "getEdge",
+    args: [edgeId],
+  });
+
+  // Read bidYesB / bidNoA from fork-quotes.json matching this edge's (conditionIdA, conditionIdB)
+  const dir = path.dirname(fileURLToPath(import.meta.url));
+  const quotesPath = path.resolve(dir, "../../../packages/shared/src/fixtures/fork-quotes.json");
+  const quoteFixtures = JSON.parse(fs.readFileSync(quotesPath, "utf8")) as QuoteFixture;
+  const matched = Object.values(quoteFixtures.pairs).find(
+    (p) =>
+      p.conditionIdA.toLowerCase() === edge.conditionIdA.toLowerCase() &&
+      p.conditionIdB.toLowerCase() === edge.conditionIdB.toLowerCase()
+  );
+  if (!matched) {
+    throw new Error(`No quote fixture found for edge ${edgeId}`);
+  }
+
+  const bidYesB = BigInt(matched.bidYesB);
+  const bidNoA = BigInt(matched.bidNoA);
+
   const spreadToken = await publicClient.readContract({
     address: deployments.polyStripVault,
     abi: VAULT_ABI,
@@ -40,24 +77,18 @@ async function main() {
     args: [edgeId],
   });
 
-  // Evaluate profitability against live/fixture bids ($0.190 YES_B + $0.980 NO_A = $1.170)
   const minUsdcOut = (spreadAmount * 130_000n) / 1_000_000n; // $0.13/share net payout to trader
   const check = evaluateUnwindProfitability({
     spreadAmount,
-    bidYesB: 190_000n,
-    bidNoA: 980_000n,
+    bidYesB,
+    bidNoA,
     minUsdcOut,
   });
 
-  console.log("[ExitSolverAgent] Profitability check:", {
-    profitable: check.profitable,
-    grossProceedsUsdc: check.grossProceedsUsdc.toString(),
-    takerFeesUsdc: check.takerFeesUsdc.toString(),
-    expectedSolverProfitUsdc: check.expectedSolverProfitUsdc.toString(),
-  });
-
   if (!check.profitable) {
-    console.log("[ExitSolverAgent] Declining unprofitable unwind intent.");
+    console.log(
+      JSON.stringify({ agent: "solver", action: "declined_unprofitable", edgeId, trapClass: null, tx: null })
+    );
     return;
   }
 
@@ -97,7 +128,6 @@ async function main() {
     deadline
   );
 
-  // Solver approves par + trader payout and fills gaslessly for trader
   const appTx = await solverWallet.writeContract({
     address: deployments.usdcE,
     abi: ERC20_ABI,
@@ -113,7 +143,16 @@ async function main() {
     args: [intent, intentSig, permitSig, minUsdcOut],
   });
   await publicClient.waitForTransactionReceipt({ hash: fillTx });
-  console.log(`[ExitSolverAgent] Filled gasless UnwindIntent! Trader paid ${minUsdcOut} USDC.e | tx: ${fillTx}`);
+  console.log(
+    JSON.stringify({
+      agent: "solver",
+      action: "fill_unwind",
+      edgeId,
+      trapClass: null,
+      tx: fillTx,
+      usdcToTrader: minUsdcOut.toString(),
+    })
+  );
 }
 
 main().catch((err) => {

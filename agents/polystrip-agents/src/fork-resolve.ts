@@ -13,7 +13,7 @@ import { makePublicClient } from "./clients.js";
  * Example (50/50): tsx src/fork-resolve.ts 0x3d36... 1 1
  */
 async function main() {
-  const [questionId, yesStr, noStr] = process.argv.slice(2);
+  const [questionId, yesStr, noStr] = process.argv.slice(2).filter((a) => a !== "--");
   if (!questionId || yesStr === undefined || noStr === undefined) {
     console.error("Usage: tsx src/fork-resolve.ts <questionId> <yesNum> <noNum>");
     process.exit(1);
