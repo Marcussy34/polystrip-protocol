@@ -1,0 +1,24 @@
+{
+  "name": "@polystrip/agents",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "discovery": "tsx src/discovery.ts",
+    "hunter": "tsx src/hunter.ts",
+    "solver": "tsx src/solver.ts",
+    "keeper": "tsx src/keeper.ts",
+    "fork-resolve": "tsx src/fork-resolve.ts",
+    "eval": "tsx evals/run-eval.ts"
+  },
+  "dependencies": {
+    "@polystrip/shared": "workspace:*",
+    "viem": "^2.23.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "@types/node": "^22.10.0"
+  }
+}
