@@ -84,6 +84,18 @@ forge test --match-path "test/unit/*"
 POLYGON_ARCHIVE_RPC=https://polygon.drpc.org forge test --match-path "test/fork/*"
 ```
 
+### Local Polygon Fork Demo (`anvil --chain-id 31337`)
+
+```bash
+# Terminal 1: start pinned Polygon fork (Ctrl-C persists anvil-state.json)
+./scripts/fork-start.sh
+
+# Terminal 2: clear Polygon EIP-7702 delegation code on Anvil default keys, deploy & seed $35/$15
+./scripts/deploy-fork.sh
+```
+
+> **Note on Anvil default keys:** On Polygon Mainnet, Anvil's default test accounts carry live EIP-7702 sweeper-bot delegation code that rejects ERC-1155 `onERC1155BatchReceived` callbacks. `scripts/deploy-fork.sh` clears their code via `anvil_setCode <addr> 0x`, which persists in `anvil-state.json`.
+
 ## AI Usage Disclosure
 
 Per ETHGlobal rules, all planning specifications ([PRD.md](./PRD.md), [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md), [frontend_handoff.md](./frontend_handoff.md)) are committed in this repository. AI coding assistants were used to assist with spec drafting, Solidity contract scaffolding, Foundry test generation, agent runtime scripts, and frontend UI components, with human review and onchain fork verification at every step.
