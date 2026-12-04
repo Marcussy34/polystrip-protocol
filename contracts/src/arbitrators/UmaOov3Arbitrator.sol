@@ -55,6 +55,7 @@ contract UmaOov3Arbitrator is IRuleArbitrator {
 
     mapping(bytes32 => AssertionState) public assertions;
     mapping(address => uint256) public claimableBonds;
+    uint256 public totalClaimable;
 
     event Oov3DisputeStarted(bytes32 indexed assertionId, bytes32 indexed edgeId, bytes32 witnessHash);
     event Oov3Resolved(bytes32 indexed assertionId, bool assertedTruthfully, bool challengerWon);
@@ -144,12 +145,13 @@ contract UmaOov3Arbitrator is IRuleArbitrator {
         // If assertion ("A => B holds") is FALSE, challenger proved the trap and won.
         st.challengerWon = !assertedTruthfully;
 
-        // OOv3 returns 2*bond - finalFee (i.e. 750e6 on 500e6 bond) to this contract.
-        // Credit exact balance received (or net bond payout) to winner via pull pattern.
+        // OOv3 returns exact net bond (2*bond - burnedFinalFee) to this contract.
+        // Subtract existing totalClaimable so concurrent disputes never steal earlier unclaimed payouts.
         uint256 bal = usdc.balanceOf(address(this));
-        uint256 payout = bal > st.bond * 2 ? st.bond * 2 : bal;
+        uint256 payout = bal > totalClaimable ? bal - totalClaimable : 0;
         address winner = st.challengerWon ? st.challenger : st.proposer;
         claimableBonds[winner] += payout;
+        totalClaimable += payout;
 
         emit Oov3Resolved(assertionId, assertedTruthfully, st.challengerWon);
     }
@@ -158,6 +160,7 @@ contract UmaOov3Arbitrator is IRuleArbitrator {
         uint256 amt = claimableBonds[msg.sender];
         if (amt == 0) revert NothingToClaim();
         claimableBonds[msg.sender] = 0;
+        totalClaimable -= amt;
         usdc.safeTransfer(msg.sender, amt);
         emit BondClaimed(msg.sender, amt);
     }

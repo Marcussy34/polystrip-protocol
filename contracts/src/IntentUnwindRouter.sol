@@ -114,11 +114,18 @@ contract IntentUnwindRouter is EIP712, ReentrancyGuard {
 
         // Pull par (spreadAmount) + trader net payout from solver
         usdc.safeTransferFrom(msg.sender, address(this), intent.spreadAmount + usdcToTrader);
+        uint256 routerBalBefore = usdc.balanceOf(address(this));
         usdc.forceApprove(address(vault), intent.spreadAmount);
 
         // Recombine delivers raw YES(B) + NO(A) directly to solver
         vault.recombine(intent.edgeId, intent.spreadAmount, msg.sender);
         usdc.forceApprove(address(vault), 0);
+
+        // Refund solver any par USDC the vault did not pull (e.g. when earlyFloorRepaid == true)
+        uint256 vaultPulled = routerBalBefore - usdc.balanceOf(address(this));
+        if (intent.spreadAmount > vaultPulled) {
+            usdc.safeTransfer(msg.sender, intent.spreadAmount - vaultPulled);
+        }
 
         // Pay trader net USDC.e profit atomically
         if (usdcToTrader > 0) {

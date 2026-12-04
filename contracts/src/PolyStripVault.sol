@@ -193,16 +193,25 @@ contract PolyStripVault is Ownable, Pausable, ReentrancyGuard, ERC1155Holder {
         if (st.settled) revert AlreadySettled();
 
         ImplicationRegistry.Edge memory edge = registry.getEdge(edgeId);
-        uint256 proRataAdvance = Math.mulDiv(st.outstandingAdvance, amount, st.outstandingPar);
+        uint256 oldPar = st.outstandingPar;
+        uint256 proRataAdvance = Math.mulDiv(st.outstandingAdvance, amount, oldPar);
+        uint256 proRataSwept = st.sweptUsdc > 0 ? Math.mulDiv(st.sweptUsdc, amount, oldPar) : 0;
 
-        st.outstandingPar -= amount;
+        st.outstandingPar = oldPar - amount;
         st.outstandingAdvance -= proRataAdvance;
+        if (proRataSwept > 0) {
+            st.sweptUsdc -= proRataSwept;
+        }
 
         st.spreadToken.burn(msg.sender, amount);
 
         if (!st.earlyFloorRepaid) {
             usdc.safeTransferFrom(msg.sender, address(creditVault), amount);
             creditVault.recordRepayment(amount, proRataAdvance, amount, 0, edge.proposer);
+        }
+
+        if (proRataSwept > 0) {
+            usdc.safeTransfer(receiver, proRataSwept);
         }
 
         (, uint256 posNoA) = adapter.getPositionIds(edge.conditionIdA);
@@ -240,17 +249,18 @@ contract PolyStripVault is Ownable, Pausable, ReentrancyGuard, ERC1155Holder {
             (, uint256 posNoA) = adapter.getPositionIds(edge.conditionIdA);
             uint256 paidA = adapter.withdrawOrPayCash(edge.conditionIdA, posNoA, st.outstandingPar, address(this));
             st.legASwept = true;
-            st.sweptUsdc += paidA;
             sweptNow += paidA;
             emit EarlySwept(edgeId, edge.conditionIdA, paidA);
 
-            // If A resolved NO (100% par), repay floor immediately
+            // If A resolved NO (100% par), repay floor immediately; otherwise hold cash in sweptUsdc
             if (noNumA == denomA && !st.earlyFloorRepaid) {
                 st.earlyFloorRepaid = true;
                 uint256 adv = st.outstandingAdvance;
                 st.outstandingAdvance = 0;
                 usdc.safeTransfer(address(creditVault), paidA);
                 creditVault.recordRepayment(st.outstandingPar, adv, paidA, 0, edge.proposer);
+            } else {
+                st.sweptUsdc += paidA;
             }
         } else if (resB && !st.legBSwept) {
             (uint256 yesNumB,, uint256 denomB) = adapter.getPayoutNumerators(edge.conditionIdB);
@@ -262,17 +272,18 @@ contract PolyStripVault is Ownable, Pausable, ReentrancyGuard, ERC1155Holder {
             (uint256 posYesB,) = adapter.getPositionIds(edge.conditionIdB);
             uint256 paidB = adapter.withdrawOrPayCash(edge.conditionIdB, posYesB, st.outstandingPar, address(this));
             st.legBSwept = true;
-            st.sweptUsdc += paidB;
             sweptNow += paidB;
             emit EarlySwept(edgeId, edge.conditionIdB, paidB);
 
-            // If B resolved YES (100% par), repay floor immediately
+            // If B resolved YES (100% par), repay floor immediately; otherwise hold cash in sweptUsdc
             if (yesNumB == denomB && !st.earlyFloorRepaid) {
                 st.earlyFloorRepaid = true;
                 uint256 adv = st.outstandingAdvance;
                 st.outstandingAdvance = 0;
                 usdc.safeTransfer(address(creditVault), paidB);
                 creditVault.recordRepayment(st.outstandingPar, adv, paidB, 0, edge.proposer);
+            } else {
+                st.sweptUsdc += paidB;
             }
         }
 
@@ -312,10 +323,24 @@ contract PolyStripVault is Ownable, Pausable, ReentrancyGuard, ERC1155Holder {
         st.legASwept = true;
         st.legBSwept = true;
 
-        uint256 pRealized = st.sweptUsdc + paidA + paidB;
-        uint256 seniorPayout = pRealized < amount ? pRealized : amount;
-        uint256 juniorShortfall = pRealized < amount ? (amount - pRealized) : 0;
-        uint256 spreadPayout = pRealized > amount ? (pRealized - amount) : 0;
+        uint256 pRealized;
+        uint256 seniorPayout;
+        uint256 juniorShortfall;
+        uint256 spreadPayout;
+
+        if (st.earlyFloorRepaid) {
+            // Senior floor was already repaid at par during sweepEarlyResolution; all remaining cash is pSpread surplus.
+            pRealized = st.sweptUsdc + paidA + paidB;
+            seniorPayout = 0;
+            juniorShortfall = 0;
+            spreadPayout = pRealized;
+        } else {
+            pRealized = st.sweptUsdc + paidA + paidB;
+            seniorPayout = pRealized < amount ? pRealized : amount;
+            juniorShortfall = pRealized < amount ? (amount - pRealized) : 0;
+            spreadPayout = pRealized > amount ? (pRealized - amount) : 0;
+        }
+        st.sweptUsdc = 0;
 
         // Overdue dispute fee capped by spreadPayout (PRD Section 3.4)
         uint256 overdueFee = 0;

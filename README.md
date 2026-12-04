@@ -74,6 +74,16 @@ Because ETHGlobal Agentic Markets is an async online hackathon, our 3-minute vid
 3. **Beat 3: Counterfactual Flash-Crash and 50/50 Split Stress Test (Anvil Polygon Fork)**
    In our labeled fork stress-test panel pinned to live Polygon state, we trigger a 45% interim price crash: on the left, a 2x Gondor/Morpho-style loan gets liquidated and wiped out; on the right, our stripped `pSpread` position survives completely untouched. We also force an asymmetric `[1, 1]` 50/50 split resolution to prove the Junior Tranche absorbs the `$0.50` deficit while Senior `sPolyUSDC` savers stay 100% whole.
 
+## Reproducible Build & Test Setup
+
+```bash
+cd contracts
+forge install foundry-rs/forge-std OpenZeppelin/openzeppelin-contracts@v5.7.0 Uniswap/v4-core Uniswap/v4-periphery --no-git
+forge build
+forge test --match-path "test/unit/*"
+POLYGON_ARCHIVE_RPC=https://polygon.drpc.org forge test --match-path "test/fork/*"
+```
+
 ## AI Usage Disclosure
 
 Per ETHGlobal rules, all planning specifications ([PRD.md](./PRD.md), [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md), [frontend_handoff.md](./frontend_handoff.md)) are committed in this repository. AI coding assistants were used to assist with spec drafting, Solidity contract scaffolding, Foundry test generation, agent runtime scripts, and frontend UI components, with human review and onchain fork verification at every step.
