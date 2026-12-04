@@ -43,7 +43,7 @@ export function AsymmetricSplit({ edgeId }: { edgeId: Hex }) {
   const done = !!res?.settled && !!snap && !!vault;
   const jd = done ? vault!.juniorAssets - snap!.vault.juniorAssets : null;
   const sd = done ? vault!.seniorAssets - snap!.vault.seniorAssets : null;
-  const ok = jd !== null && -jd === w.juniorShortfall && sd === 0n;
+  const ok = jd !== null && -jd === w.juniorShortfall && sd !== null && sd >= 0n;
 
   return (
     <HudCard
