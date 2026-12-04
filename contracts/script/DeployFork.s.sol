@@ -14,11 +14,13 @@ import {MockLendingVault} from "../src/mocks/MockLendingVault.sol";
 
 /// @title DeployFork
 /// @notice Deploys the full PolyStrip protocol on the local Polygon Mainnet Anvil Fork (Chain ID 31337, block 98,393,649),
-///         seeds $35 Senior + $15 Junior vault deposits (inside the $50 sandbox cap), and logs all addresses.
+///         funds agent/trader accounts, seeds $35 Senior + $15 Junior deposits, and writes packages/shared/src/deployments.json.
 contract DeployFork is Script {
     address internal constant USDC_E = 0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174;
     address internal constant CTF = 0x4D97DCd97eC945f40cF65F87097ACe5EA0476045;
+    address internal constant UMA_CTF_ADAPTER = 0x65070BE91477460D8A7AeEb94ef92fe056C2f2A7;
     address internal constant OOV3 = 0x5953f2538F613E05bAED8A5AeFa8e6622467AD3D;
+    address internal constant UNISWAP_V4_POOL_MANAGER = 0x67366782805870060151383F4BbFF9daB53e5cD6;
 
     function run() external {
         uint256 deployerPk = vm.envOr(
@@ -30,10 +32,26 @@ contract DeployFork is Script {
         uint256 rulingSignerPk = vm.envOr(
             "RULING_SIGNER_KEY", uint256(0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a)
         );
+        uint256 discoveryPk = vm.envOr(
+            "DISCOVERY_AGENT_KEY", uint256(0x7c852118294e51e653712a81e05800f419141751be58f605c371e15141b007a6)
+        );
+        uint256 hunterPk = vm.envOr(
+            "HUNTER_AGENT_KEY", uint256(0x47e179ec197488593b187f80a00eb0da91f1b9d0b13f8733639f19c30a34926a)
+        );
+        uint256 solverPk = vm.envOr(
+            "SOLVER_AGENT_KEY", uint256(0x8b3a350cf5c34c9194ca85829a2df0ec3153be0318b5e2d3348e872092edffba)
+        );
+        uint256 traderPk = vm.envOr(
+            "TRADER_KEY", uint256(0x92db14e403b83dfe3df233f83dfa3a0d7096f21ca9b0d6d6b8d88b2b4ec1564e)
+        );
 
         address deployer = vm.addr(deployerPk);
         address quoteSigner = vm.addr(quoteSignerPk);
         address rulingSigner = vm.addr(rulingSignerPk);
+        address discoveryAgent = vm.addr(discoveryPk);
+        address hunterAgent = vm.addr(hunterPk);
+        address solverAgent = vm.addr(solverPk);
+        address trader = vm.addr(traderPk);
 
         vm.startBroadcast(deployerPk);
 
@@ -57,28 +75,53 @@ contract DeployFork is Script {
         registry.setVault(address(vault));
         creditVault.setPolyStripVault(address(vault));
 
-        // Seed $35 Senior + $15 Junior if deployer holds >= $50 USDC.e
-        if (IERC20(USDC_E).balanceOf(deployer) >= 50e6) {
+        // Seed $35 Senior + $15 Junior ($50 total sandbox cap) and fund agent/trader accounts from deployer's USDC.e
+        uint256 deployerBal = IERC20(USDC_E).balanceOf(deployer);
+        if (deployerBal >= 50e6) {
             IERC20(USDC_E).approve(address(creditVault.sPolyUSDC()), 35e6);
             creditVault.sPolyUSDC().deposit(35e6, deployer);
             IERC20(USDC_E).approve(address(creditVault.jPolyUSDC()), 15e6);
             creditVault.jPolyUSDC().deposit(15e6, deployer);
         }
 
+        uint256 remaining = IERC20(USDC_E).balanceOf(deployer);
+        if (remaining >= 250e6) {
+            IERC20(USDC_E).transfer(discoveryAgent, 50e6);
+            IERC20(USDC_E).transfer(hunterAgent, 50e6);
+            IERC20(USDC_E).transfer(solverAgent, 100e6);
+            IERC20(USDC_E).transfer(trader, 50e6);
+        }
+
         vm.stopBroadcast();
 
-        console2.log("=== PolyStrip Fork Deployment (Chain ID:", block.chainid, ") ===");
-        console2.log("LegacyCtfAdapter:", address(adapter));
-        console2.log("FastChallengeArbitrator:", address(fastArb));
-        console2.log("UmaOov3Arbitrator:", address(umaArb));
-        console2.log("TranchedCreditVault:", address(creditVault));
-        console2.log("sPolyUSDC:", address(creditVault.sPolyUSDC()));
-        console2.log("jPolyUSDC:", address(creditVault.jPolyUSDC()));
-        console2.log("ImplicationRegistry:", address(registry));
-        console2.log("PolyStripVault:", address(vault));
-        console2.log("IntentUnwindRouter:", address(unwindRouter));
-        console2.log("MockLendingVault:", address(mockLending));
-        console2.log("quoteSigner:", quoteSigner);
-        console2.log("rulingSigner:", rulingSigner);
+        // Write full deployment manifest for packages/shared, agents/, and apps/web
+        string memory root = "deploy";
+        vm.serializeUint(root, "chainId", block.chainid);
+        vm.serializeUint(root, "forkBlock", 98_393_649);
+        vm.serializeAddress(root, "usdcE", USDC_E);
+        vm.serializeAddress(root, "ctf", CTF);
+        vm.serializeAddress(root, "umaCtfAdapter", UMA_CTF_ADAPTER);
+        vm.serializeAddress(root, "oov3", OOV3);
+        vm.serializeAddress(root, "uniswapV4PoolManager", UNISWAP_V4_POOL_MANAGER);
+        vm.serializeAddress(root, "legacyCtfAdapter", address(adapter));
+        vm.serializeAddress(root, "fastChallengeArbitrator", address(fastArb));
+        vm.serializeAddress(root, "umaOov3Arbitrator", address(umaArb));
+        vm.serializeAddress(root, "tranchedCreditVault", address(creditVault));
+        vm.serializeAddress(root, "sPolyUSDC", address(creditVault.sPolyUSDC()));
+        vm.serializeAddress(root, "jPolyUSDC", address(creditVault.jPolyUSDC()));
+        vm.serializeAddress(root, "implicationRegistry", address(registry));
+        vm.serializeAddress(root, "polyStripVault", address(vault));
+        vm.serializeAddress(root, "intentUnwindRouter", address(unwindRouter));
+        vm.serializeAddress(root, "mockLendingVault", address(mockLending));
+        vm.serializeAddress(root, "deployer", deployer);
+        vm.serializeAddress(root, "quoteSigner", quoteSigner);
+        vm.serializeAddress(root, "rulingSigner", rulingSigner);
+        vm.serializeAddress(root, "discoveryAgent", discoveryAgent);
+        vm.serializeAddress(root, "hunterAgent", hunterAgent);
+        vm.serializeAddress(root, "solverAgent", solverAgent);
+        string memory json = vm.serializeAddress(root, "trader", trader);
+
+        vm.writeJson(json, "../packages/shared/src/deployments.json");
+        console2.log("Wrote packages/shared/src/deployments.json for chainId:", block.chainid);
     }
 }
