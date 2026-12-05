@@ -1,0 +1,22 @@
+{
+  "_note": "Live unresolved Polymarket V1 daily ETH markets on Polygon Mainnet (chain 137). PRD Appendix B1b. conditionId == CTF.getConditionId(adapter, questionId, 2) and payoutDenominator == 0 re-verified at block 98,501,086 (2026-12-05 07:52 UTC).",
+  "chainId": 137,
+  "verifiedAtBlock": 98501086,
+  "adapter": "0x65070BE91477460D8A7AeEb94ef92fe056C2f2A7",
+  "creator": "0xAC9930b2AE455a671b62dE86876A7e8587825294",
+  "cleanPair": { "legA": "eth-dec6-1500", "legB": "eth-dec6-1400" },
+  "finalistPair": { "legA": "eth-dec7-1500", "legB": "eth-dec7-1400" },
+  "dec5Pair": { "legA": "eth-dec5-1500", "legB": "eth-dec5-1400" },
+  "trapPair": { "legA": "eth-dec7-1500-trap", "legB": "eth-dec6-1400", "trapClass": "DATE_MISMATCH" },
+  "markets": [
+    { "id": "eth-dec5-1400", "title": "Will the price of Ethereum be above $1,400 on December 5?", "conditionId": "0x0f27f35043317a32f7f19f719b348bd07abc9143bfbaf45434e4bc5c9aba0083", "questionId": "0x90b28c2a1dd00604b51f6176517c001219847af8e5d2ea95fc6f577ac16d6a89", "version": "v1", "asset": "ETH", "strike": 1400, "closeDate": "2026-12-05", "expectedEndUnix": 1796490000 },
+    { "id": "eth-dec5-1500", "title": "Will the price of Ethereum be above $1,500 on December 5?", "conditionId": "0x6e4c5f927f0b75d771cb7249c3703066811015a2b62eb57439686f31176684f8", "questionId": "0x56191a4260b003bb1d23ed94f3dd8247661653a86858058a3f7f695c68fca56c", "version": "v1", "asset": "ETH", "strike": 1500, "closeDate": "2026-12-05", "expectedEndUnix": 1796490000 },
+    { "id": "eth-dec6-1400", "title": "Will the price of Ethereum be above $1,400 on December 6?", "conditionId": "0x1f2a67436ea46430faa92161495a9e35237c6b736e9dfbae41b23aa2827d1b5a", "questionId": "0xee5050c62e868f0ba440e1b596bad35df134b1fe91246853416c89db57cf4728", "version": "v1", "asset": "ETH", "strike": 1400, "closeDate": "2026-12-06", "expectedEndUnix": 1796576400 },
+    { "id": "eth-dec6-1500", "title": "Will the price of Ethereum be above $1,500 on December 6?", "conditionId": "0xdd245aa5fdf37ca5de103efa5b957a4b4219114f1c6f96f8365d1791c3521dd5", "questionId": "0xc2dc1033541479c09e4f84f61bcb0d94eac19dc6c0a7fd76a4429b507d461484", "version": "v1", "asset": "ETH", "strike": 1500, "closeDate": "2026-12-06", "expectedEndUnix": 1796576400 },
+    { "id": "eth-dec6-1600", "title": "Will the price of Ethereum be above $1,600 on December 6?", "conditionId": "0x645a1eb66f092d84ca68f136686be18e97cd939ca8b21ef83c6a0fc6fd4d6f86", "questionId": "0x83d583ef529190f205e338186117177581d5334b64b1f016b5132b798c814f9d", "version": "v1", "asset": "ETH", "strike": 1600, "closeDate": "2026-12-06", "expectedEndUnix": 1796576400 },
+    { "id": "eth-dec7-1400", "title": "Will the price of Ethereum be above $1,400 on December 7?", "conditionId": "0xce98e0a586b5cd136db7f89e84fcb0b952d9ea266b058d7c856d6bdb5c95e0b1", "questionId": "0x5d10218be70f7d7202415ba2709d6a4b5555cd26d0cae057c57d828f01346d49", "version": "v1", "asset": "ETH", "strike": 1400, "closeDate": "2026-12-07", "expectedEndUnix": 1796662800 },
+    { "id": "eth-dec7-1500", "title": "Will the price of Ethereum be above $1,500 on December 7?", "conditionId": "0xea7d542c52fc0bce61136ff70c27939d7b8b501d02e9d32a3c2b21c75e53dd42", "questionId": "0xc8598cb04001ccddc987e4f24683762e34907a90657b98a4050f2d37e01057a9", "version": "v1", "asset": "ETH", "strike": 1500, "closeDate": "2026-12-07", "expectedEndUnix": 1796662800 },
+    { "id": "eth-dec7-1500-trap", "title": "Will the price of Ethereum be above $1,500 on December 7?", "conditionId": "0xea7d542c52fc0bce61136ff70c27939d7b8b501d02e9d32a3c2b21c75e53dd42", "questionId": "0xc8598cb04001ccddc987e4f24683762e34907a90657b98a4050f2d37e01057a9", "version": "v1", "asset": "ETH", "strike": 1500, "closeDate": "2026-12-07", "expectedEndUnix": 1796662800 },
+    { "id": "eth-dec7-1600", "title": "Will the price of Ethereum be above $1,600 on December 7?", "conditionId": "0x6a90c881a5b260dff1c813cbd1880c63e7f87e7c65bfecd591ba5dee5bbaa842", "questionId": "0x5ca983bdbc26adf0627f6b0f121628d1608494558b4a47eedca3cd9b0e9d0cd1", "version": "v1", "asset": "ETH", "strike": 1600, "closeDate": "2026-12-07", "expectedEndUnix": 1796662800 }
+  ]
+}

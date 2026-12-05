@@ -1,0 +1,37 @@
+{
+  "_note": "Snapshot of live Polymarket top-of-book for Polygon Mainnet edges A => B (YES of leg B, NO of leg A). 6-dec prices. Fallback only: agents fetch live Gamma/CLOB quotes first. Regenerate with `pnpm --filter @polystrip/agents quotes:snapshot`.",
+  "chainId": 137,
+  "capturedAt": "2026-12-05T08:08:29.131Z",
+  "source": "https://clob.polymarket.com/book (token ids via https://gamma-api.polymarket.com/markets?condition_ids=...)",
+  "feeSchedule": {
+    "rate": 0.01,
+    "exponent": 1,
+    "takerOnly": true
+  },
+  "pairs": {
+    "eth-dec6-1500=>eth-dec6-1400": {
+      "conditionIdA": "0xdd245aa5fdf37ca5de103efa5b957a4b4219114f1c6f96f8365d1791c3521dd5",
+      "conditionIdB": "0x1f2a67436ea46430faa92161495a9e35237c6b736e9dfbae41b23aa2827d1b5a",
+      "askYesB": 571000,
+      "askNoA": 900000,
+      "bidYesB": 535000,
+      "bidNoA": 893000
+    },
+    "eth-dec7-1500=>eth-dec7-1400": {
+      "conditionIdA": "0xea7d542c52fc0bce61136ff70c27939d7b8b501d02e9d32a3c2b21c75e53dd42",
+      "conditionIdB": "0xce98e0a586b5cd136db7f89e84fcb0b952d9ea266b058d7c856d6bdb5c95e0b1",
+      "askYesB": 572000,
+      "askNoA": 810000,
+      "bidYesB": 508000,
+      "bidNoA": 800000
+    },
+    "eth-dec5-1500=>eth-dec5-1400": {
+      "conditionIdA": "0x6e4c5f927f0b75d771cb7249c3703066811015a2b62eb57439686f31176684f8",
+      "conditionIdB": "0x0f27f35043317a32f7f19f719b348bd07abc9143bfbaf45434e4bc5c9aba0083",
+      "askYesB": 583000,
+      "askNoA": 955000,
+      "bidYesB": 551000,
+      "bidNoA": 939000
+    }
+  }
+}
