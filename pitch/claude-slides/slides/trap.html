@@ -1,0 +1,31 @@
+<section id="trap" class="content">
+<div class="splitbar"><div class="f"></div><div class="s"></div></div>
+<div class="chrome"><div class="brand"><svg aria-label="PolyStrip logo" width="40" height="40" viewBox="0 0 30 30"><rect x="1" y="5" width="20" height="20" rx="2" fill="#0f3933"/><rect x="23" y="5" width="6" height="20" rx="1.5" fill="#97fce3" stroke="#0b1f1a"/><path d="M22 3v24" stroke="#0b1f1a" stroke-width="1.5" stroke-dasharray="2.5 2" fill="none"/></svg><span class="brand-word">PolyStrip</span></div><p class="kicker">Problem <span class="em">01</span> / 03</p></div>
+<h2>The capital trap</h2>
+<div class="split">
+<div class="say">
+<p class="say-line rise">Buy <b>YES &gt; $1,500</b> and <b>NO &gt; $1,600</b> for <b class="num">$1.10</b>.</p>
+<p class="say-line rise d1">One leg always wins, so <b class="emerald">$1.00</b> comes back no matter what.</p>
+<p class="say-line rise d2">Only <b class="crim">10¢</b> is at risk, yet the <b>$1.00</b> is locked until expiry.</p>
+<p class="cite rise d3">polymarket.com · Dec 6 ETH ladder · captured Dec 5, 2026</p>
+</div>
+<div class="proof">
+<img class="shot rise d1" src="/_blob/8e2fc23f30cda9d14d0eebba5ba8ab91" alt="Polymarket screenshot, Ethereum above ___ on December 6?: Buy Yes above 1,500 at 11.5 cents and Buy No above 1,600 at 98.9 cents are ringed" style="width:860px;height:378px">
+<div class="outcomes rise d2" style="width:864px">
+<div class="outcome"><p class="outcome-when">ETH ≤ $1,500</p><p class="outcome-pays emerald">$1</p></div>
+<div class="outcome"><p class="outcome-when">$1,500 to $1,600</p><p class="outcome-pays">$2</p></div>
+<div class="outcome"><p class="outcome-when">ETH &gt; $1,600</p><p class="outcome-pays emerald">$1</p></div>
+</div>
+</div>
+</div>
+<aside>[0:10 to 0:22, 12 seconds]
+“On Polymarket, buying YES above $1,500 and NO above $1,600 costs about $1.10. One leg always wins, so $1.00 comes back no matter what. Only 10 cents is at risk, but that dollar sits locked until expiry.”
+
+Point at the two ringed buttons, then the three outcome boxes: the worst case is still $1.
+
+Evidence:
+- Screenshot: polymarket.com/event/ethereum-above-on-december-6-2026, captured Dec 5, 2026. Cropped for size: only the empty probability column between the strike and the buttons was removed. Buy Yes above $1,500 at 11.5¢ plus Buy No above $1,600 at 98.9¢ = $1.104. Pays $1, $2 or $1, so $1.00 is guaranteed and $0.104 is at risk.
+- Stripping the $1.00 floor (advance about $0.9967) leaves a net cost near $0.107, about 10x capital efficiency on this pair. The PRD’s Dec 4 snapshot shows 2.8x to 22.1x by range (PRD.md Section 2.1).
+- Arxiv backing for Q&amp;A: outside NegRisk, such portfolios “tie up capital until the latest leg resolves”, median 7 days (Shi &amp; Zhai, arXiv:2610.23517).
+NOTE: this replaces the illustrative $0.60 / $0.55 example with a real pair. Re-check the two prices on demo day.</aside>
+</section>

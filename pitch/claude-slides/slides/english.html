@@ -1,0 +1,23 @@
+<section id="english" class="content" data-transition="fade">
+<div class="splitbar"><div class="f"></div><div class="s"></div></div>
+<div class="chrome"><div class="brand"><svg aria-label="PolyStrip logo" width="40" height="40" viewBox="0 0 30 30"><rect x="1" y="5" width="20" height="20" rx="2" fill="#0f3933"/><rect x="23" y="5" width="6" height="20" rx="1.5" fill="#97fce3" stroke="#0b1f1a"/><path d="M22 3v24" stroke="#0b1f1a" stroke-width="1.5" stroke-dasharray="2.5 2" fill="none"/></svg><span class="brand-word">PolyStrip</span></div><p class="kicker">Problem <span class="em">03</span> / 03</p></div>
+<h2>Why smart contracts alone can’t fix it</h2>
+<div style="display:flex;flex-direction:column;gap:28px">
+<p class="say-line rise">Every rule is <b>plain English</b>. A smart contract can’t read it.</p>
+<img class="shot rise d1" src="/_blob/47bd48fc5c96f4c292307d13aae3c206" alt="Polymarket Rules screenshot with three phrases boxed: Binance 1 minute candle for ETH/USDT; closing at 12:00 in the ET timezone (noon); not according to other exchanges" style="width:1664px;height:417px">
+<div style="display:flex;align-items:baseline;justify-content:space-between;gap:40px">
+<p class="say-line rise d2">One wrong <b class="crim">exchange</b>, <b class="crim">time</b> or <b class="crim">50/50 clause</b> breaks the $1.00 floor.</p>
+<p class="cite rise d3" style="border-top:none;padding-top:0;white-space:nowrap">polymarket.com · captured Dec 5, 2026</p>
+</div>
+</div>
+<aside>[0:34 to 0:46, 12 seconds]
+“Why hasn’t a smart contract unlocked this? Because Polymarket rules are plain English. A contract cannot read fine print to catch a mismatched exchange, timezone, or void clause.”
+
+Point at the three red boxes in order: exchange, time, then say “and a hidden 50/50 clause”.
+
+Evidence:
+- Screenshot: Rules of polymarket.com/event/ethereum-above-on-december-6-2026/ethereum-above-1500-on-december-6-2026, captured Dec 5, 2026. Resolver: UMA adapter 0x65070be91… (UmaCtfAdapter 0x65070BE91477460D8A7AeEb94ef92fe056C2f2A7).
+- The 50/50 clause is in the onchain text, hidden behind “Show more”: “res_data: p1: 0, p2: 1, p3: 0.5. Where p1 corresponds to No, p2 to Yes, p3 to unknown/50-50.” Read for this same market at Polygon block 98,502,478.
+- Polymarket’s own banner adds more fine print: “Close price of the Binance 1 minute candle opening at 11:59 AM ET and closing at 12:00 PM ET (labeled 11:59 on Binance).”
+- For Q&amp;A: 2,943 rule clarifications and 6,773 50/50 resolutions on this adapter in 30 days (Polygon logs, PRD Section 2.2). Two frontier auditor models confirmed only 42.7% of LLM-proposed pairs (arXiv:2610.23517), which is why PolyStrip uses bonded, adversarial Hunter agents.</aside>
+</section>
