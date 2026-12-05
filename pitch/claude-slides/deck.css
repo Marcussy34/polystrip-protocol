@@ -219,6 +219,33 @@ h3 { font-family: 'IBM Plex Sans', Arial, sans-serif; font-weight: 600; font-siz
 .sw { width: 28px; height: 28px; border-radius: 6px; border: 2px solid #0b1f1a; box-sizing: border-box; }
 .legend-t { font-size: 24px; color: #55524c; margin: 0; }
 
+/* Roadmap: milestone track (zx402 style) + grand plan bar */
+.road { display: flex; gap: 40px; }
+.mile { flex: 1; display: flex; flex-direction: column; gap: 14px; padding-top: 28px; border-top: 3px dashed rgba(11, 31, 26, 0.35); }
+.mile.now { border-top: 6px solid #0f3933; padding-top: 25px; }
+.mile.next { border-top: 6px solid #97fce3; padding-top: 25px; }
+.mile-h { display: flex; align-items: center; gap: 14px; }
+.mile-k { font-family: 'IBM Plex Mono', 'Courier New', monospace; font-size: 24px; font-weight: 600; letter-spacing: 0.08em; color: #07734f; margin: 0; }
+.mile-t { font-size: 40px; line-height: 1.15; font-weight: 600; margin: 0; }
+.mile-s { font-size: 30px; line-height: 1.35; color: #55524c; margin: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.chip { font-family: 'IBM Plex Mono', 'Courier New', monospace; font-size: 24px; border: 2px solid #0b1f1a; border-radius: 999px; padding: 4px 14px; margin: 0; background: #f7f4ec; white-space: nowrap; }
+.grand { background: #0f3933; color: #f7f4ec; border-radius: 12px; padding: 28px 36px; display: flex; align-items: center; gap: 36px; box-shadow: 6px 6px 0 0 #0b1f1a; }
+.grand-k { font-family: 'IBM Plex Mono', 'Courier New', monospace; font-size: 24px; font-weight: 600; letter-spacing: 0.1em; color: #97fce3; margin: 0; white-space: nowrap; }
+.grand-t { font-family: 'Spectral', Georgia, serif; font-size: 40px; line-height: 1.25; margin: 0; }
+
+/* Roadmap logos: venue tile + chain caption */
+.logos { display: flex; gap: 32px; align-items: flex-start; }
+.lg { display: flex; flex-direction: column; gap: 14px; }
+.lg-box { position: relative; width: 104px; height: 104px; }
+.lg-img { width: 104px; height: 104px; border-radius: 22px; border: 2px solid #0b1f1a; box-shadow: 4px 4px 0 0 #0b1f1a; object-fit: cover; display: block; box-sizing: border-box; }
+.lg-cap { display: flex; align-items: center; gap: 8px; }
+.lg-mini { width: 32px; height: 32px; border-radius: 8px; object-fit: cover; display: block; }
+.lg-name { font-size: 24px; font-weight: 500; margin: 0; white-space: nowrap; }
+.mile.wide { flex: 2; }
+.logos.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.v2 { position: absolute; right: -16px; bottom: -14px; font-family: 'IBM Plex Mono', 'Courier New', monospace; font-size: 24px; font-weight: 600; background: #97fce3; border: 2px solid #0b1f1a; border-radius: 999px; padding: 2px 12px; margin: 0; }
+
 /* Centered IS A / WHERE / AND statement */
 .isa { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 18px; }
 .isa-k { font-family: 'IBM Plex Mono', 'Courier New', monospace; font-size: 24px; font-weight: 600; letter-spacing: 0.12em; color: #55524c; margin: 8px 0 0; }
