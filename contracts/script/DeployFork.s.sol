@@ -164,7 +164,9 @@ contract DeployFork is Script {
         // Write full deployment manifest for packages/shared, agents/, and apps/web
         string memory root = "deploy";
         vm.serializeUint(root, "chainId", block.chainid);
-        vm.serializeUint(root, "forkBlock", 98_393_649);
+        // Live-market local demo (scripts/deploy-live-fork.sh) overrides the recorded fork block and the
+        // output path; defaults keep the pinned-fork behaviour unchanged.
+        vm.serializeUint(root, "forkBlock", vm.envOr("DEPLOY_FORK_BLOCK", uint256(98_393_649)));
         vm.serializeAddress(root, "usdcE", USDC_E);
         vm.serializeAddress(root, "ctf", CTF);
         vm.serializeAddress(root, "umaCtfAdapter", UMA_CTF_ADAPTER);
@@ -191,7 +193,9 @@ contract DeployFork is Script {
         vm.serializeAddress(root, "solverAgent", solverAgent);
         string memory json = vm.serializeAddress(root, "trader", trader);
 
-        vm.writeJson(json, "../packages/shared/src/deployments.json");
-        console2.log("Wrote packages/shared/src/deployments.json with UtilizationFeeHook:", address(hook));
+        string memory outPath = vm.envOr("DEPLOYMENTS_OUT", string("../packages/shared/src/deployments.json"));
+        vm.writeJson(json, outPath);
+        console2.log("Wrote deployments manifest:", outPath);
+        console2.log("UtilizationFeeHook:", address(hook));
     }
 }
