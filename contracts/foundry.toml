@@ -8,7 +8,10 @@ optimizer = true
 optimizer_runs = 200
 via_ir = true
 ffi = false
-fs_permissions = [{ access = "read-write", path = "../packages/shared/src" }]
+fs_permissions = [
+  { access = "read-write", path = "../packages/shared/src" },
+  { access = "read-write", path = "./dry-run" },
+]
 
 [invariant]
 runs = 256
@@ -17,3 +20,8 @@ fail_on_revert = false
 
 [rpc_endpoints]
 polygon = "${POLYGON_ARCHIVE_RPC}"
+
+# Polygon Mainnet verification (Etherscan V2 API key works for PolygonScan, chain 137).
+# Only resolved when `forge script --verify` / `forge verify-contract` is run.
+[etherscan]
+polygon = { key = "${ETHERSCAN_API_KEY}", chain = 137 }
