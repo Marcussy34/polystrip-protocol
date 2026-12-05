@@ -16,6 +16,7 @@ import {
   CHAIN_ID,
   CHAIN_LABEL,
   IS_MAINNET,
+  LIVE_MARKETS,
   agentKey,
   assertRpcChain,
   makePublicClient,
@@ -54,6 +55,8 @@ function argValue(args: string[], flag: string): string | undefined {
  *                        Gamma/CLOB fails (default: refuse, since the signer would attest stale asks)
  *
  * Fork (31337): warps warmup with evm_increaseTime and uses fork-quotes.json.
+ *   MARKET_SET=live: same fork helpers, but Dec 5/6/7 mainnet fixtures + live Polymarket asks
+ *   (mainnet-quotes.json snapshot fallback) on a fork of the latest Polygon block.
  * Mainnet (137): waits for the real onchain warmupEnd, quotes live Polymarket prices
  *                (snapshot fallback only with --allow-snapshot), resumes edges that already exist.
  */
@@ -258,7 +261,14 @@ async function main() {
     await publicClient.request({ method: "evm_mine" as any, params: [] as any });
   }
 
-  const pairQuote = await resolvePairQuote(fixtures, marketA.conditionId, marketB.conditionId, IS_MAINNET, allowSnapshot);
+  // Live-market fork: live Polymarket asks first, mainnet-quotes.json snapshot as fallback (no real funds).
+  const pairQuote = await resolvePairQuote(
+    fixtures,
+    marketA.conditionId,
+    marketB.conditionId,
+    IS_MAINNET || LIVE_MARKETS,
+    allowSnapshot
+  );
   const minQuote = await publicClient.readContract({
     address: deployments.implicationRegistry,
     abi: REGISTRY_ABI,

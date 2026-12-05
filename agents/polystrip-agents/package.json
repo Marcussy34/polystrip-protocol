@@ -18,7 +18,8 @@
     "keeper:mainnet": "CHAIN_ID=137 tsx src/keeper.ts",
     "demo-strip:mainnet": "CHAIN_ID=137 tsx src/demo-strip.ts",
     "audit:live": "CHAIN_ID=137 tsx src/audit-live.ts",
-    "quotes:snapshot": "tsx src/snapshot-quotes.ts"
+    "quotes:snapshot": "tsx src/snapshot-quotes.ts",
+    "real-wallet-strip": "MARKET_SET=live tsx src/real-wallet-strip.ts"
   },
   "dependencies": {
     "@polystrip/shared": "workspace:*",

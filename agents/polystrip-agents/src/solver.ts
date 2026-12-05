@@ -12,7 +12,7 @@ import {
   signUnwindIntent,
   type UnwindIntentInput,
 } from "@polystrip/shared";
-import { CHAIN_ID, IS_MAINNET, agentKey, assertRpcChain, makePublicClient, makeWalletClient } from "./clients.js";
+import { CHAIN_ID, IS_MAINNET, LIVE_MARKETS, agentKey, assertRpcChain, makePublicClient, makeWalletClient } from "./clients.js";
 import { resolvePairQuote } from "./polymarket.js";
 
 const SOLVER_PK = agentKey("SOLVER_AGENT_KEY", "0x8b3a350cf5c34c9194ca85829a2df0ec3153be0318b5e2d3348e872092edffba");
@@ -82,7 +82,8 @@ async function main() {
       args: [edgeId],
     });
     // Mainnet: live Polymarket CLOB bids (mainnet-quotes.json fallback only with --allow-snapshot). Fork: fork-quotes.json only.
-    const q = await resolvePairQuote(fixtures, edge.conditionIdA, edge.conditionIdB, IS_MAINNET, allowSnapshot);
+    // Live-market fork: live CLOB bids first, mainnet-quotes.json snapshot fallback.
+    const q = await resolvePairQuote(fixtures, edge.conditionIdA, edge.conditionIdB, IS_MAINNET || LIVE_MARKETS, allowSnapshot);
     return { bidYesB: BigInt(q.bidYesB), bidNoA: BigInt(q.bidNoA), origin: q.origin, note: q.note };
   }
 
@@ -203,11 +204,41 @@ async function main() {
     const { account: traderAccount } = makeWalletClient(TRADER_PK);
 
     const b = await bidsFor(edgeId);
-    const minUsdcOut = (spreadAmount * 130_000n) / 1_000_000n; // $0.13/share net payout to trader (fork fixture)
-    const check = evaluateUnwindProfitability({ spreadAmount, bidYesB: b.bidYesB, bidNoA: b.bidNoA, minUsdcOut });
-    if (!check.profitable) {
-      console.log(JSON.stringify({ agent: "solver", action: "declined_unprofitable", edgeId, trapClass: null, tx: null }));
-      return;
+    let minUsdcOut: bigint;
+    let livePayout: bigint | undefined;
+    if (LIVE_MARKETS) {
+      // Live-market fork: pay the fair value from live Polymarket bids (net of taker fees + solver margin);
+      // the demo trader signs a minimum 2% under it.
+      const { fair, ev } = fairPayout(spreadAmount, b.bidYesB, b.bidNoA);
+      if (fair === 0n) {
+        console.log(JSON.stringify({ agent: "solver", action: "declined_unprofitable", edgeId, quoteOrigin: b.origin, trapClass: null, tx: null }));
+        return;
+      }
+      livePayout = fair;
+      minUsdcOut = fair - fair / 50n;
+      console.log(
+        JSON.stringify({
+          agent: "solver",
+          action: "quote_unwind",
+          edgeId,
+          spreadAmount: spreadAmount.toString(),
+          bidYesB: b.bidYesB.toString(),
+          bidNoA: b.bidNoA.toString(),
+          quoteOrigin: b.origin,
+          takerFeesUsdc: ev.takerFeesUsdc.toString(),
+          solverMarginUsdc: SOLVER_MARGIN_USDC.toString(),
+          fairUsdcToTrader: fair.toString(),
+          minUsdcOut: minUsdcOut.toString(),
+          ...(b.note ? { note: b.note } : {}),
+        })
+      );
+    } else {
+      minUsdcOut = (spreadAmount * 130_000n) / 1_000_000n; // $0.13/share net payout to trader (fork fixture)
+      const check = evaluateUnwindProfitability({ spreadAmount, bidYesB: b.bidYesB, bidNoA: b.bidNoA, minUsdcOut });
+      if (!check.profitable) {
+        console.log(JSON.stringify({ agent: "solver", action: "declined_unprofitable", edgeId, trapClass: null, tx: null }));
+        return;
+      }
     }
 
     const spreadToken = await publicClient.readContract({
@@ -237,7 +268,7 @@ async function main() {
       permitNonce,
       deadline
     );
-    usdcToTrader = minUsdcOut;
+    usdcToTrader = livePayout ?? minUsdcOut;
   }
 
   // ------------------------------------------------------------------ fill

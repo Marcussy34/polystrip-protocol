@@ -9,7 +9,7 @@ import {
 } from "viem";
 import { polygon } from "viem/chains";
 import { privateKeyToAccount } from "viem/accounts";
-import { UMA_CTF_ADAPTER_ABI } from "@polystrip/shared";
+import { UMA_CTF_ADAPTER_ABI, isLiveForkMarkets } from "@polystrip/shared";
 
 /**
  * Dual-mode chain config (IMPLEMENTATION_PLAN Phase 7 item 3):
@@ -21,6 +21,13 @@ export const FORK_RPC_URL = process.env.FORK_RPC_URL ?? "http://127.0.0.1:8545";
 export const FORK_CHAIN_ID = Number(process.env.FORK_CHAIN_ID ?? 31337);
 export const CHAIN_ID = Number(process.env.CHAIN_ID || FORK_CHAIN_ID);
 export const IS_MAINNET = CHAIN_ID === 137;
+/**
+ * MARKET_SET=live on the local fork: Dec 5/6/7 live Polymarket markets on an Anvil fork of the latest
+ * Polygon block (scripts/live-fork-start.sh). Still chain 31337 with Anvil keys and fork-only helpers;
+ * agents read deployments.live-fork.json + mainnet fixtures and try live Polymarket quotes first
+ * (snapshot fallback allowed, since no real funds are at stake).
+ */
+export const LIVE_MARKETS = isLiveForkMarkets(CHAIN_ID);
 
 if (!IS_MAINNET && CHAIN_ID !== FORK_CHAIN_ID) {
   throw new Error(`Unsupported CHAIN_ID=${CHAIN_ID}. Use ${FORK_CHAIN_ID} (local fork) or 137 (Polygon Mainnet).`);
@@ -101,7 +108,11 @@ export const polygonForkChain: Chain = {
 };
 
 export const activeChain: Chain = IS_MAINNET ? polygon : polygonForkChain;
-export const CHAIN_LABEL = IS_MAINNET ? "Polygon Mainnet (137)" : `Polygon Fork (Local, ${FORK_CHAIN_ID})`;
+export const CHAIN_LABEL = IS_MAINNET
+  ? "Polygon Mainnet (137)"
+  : LIVE_MARKETS
+    ? `Polygon Fork (Local, ${FORK_CHAIN_ID}, live markets)`
+    : `Polygon Fork (Local, ${FORK_CHAIN_ID})`;
 
 function makeTransport() {
   return http(RPC_URL, { timeout: 60_000, retryCount: 3 });
