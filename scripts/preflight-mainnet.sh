@@ -51,8 +51,12 @@ echo "      block $BLOCK, timestamp $NOW ($(date -u -r "$NOW" '+%Y-%m-%dT%H:%M:%
 
 # 2. UMA OOv3 minimum bond for USDC.e (UmaOov3Arbitrator is deployed with a 500e6 bond)
 MINBOND="$(c "$OOV3" "getMinimumBond(address)(uint256)" "$USDCE" | first)"
-[ "$MINBOND" = "500000000" ] && pass "OOv3.getMinimumBond(USDC.e) == 500e6" \
-  || fail "OOv3.getMinimumBond(USDC.e) == ${MINBOND:-<call failed>} (expected 500000000; UmaOov3Arbitrator bond must be >= this)"
+# OOv3 requires bond >= getMinimumBond(currency); a lower (governance-set) minimum is fine.
+if [[ "$MINBOND" =~ ^[0-9]+$ ]] && [ "$MINBOND" -le 500000000 ]; then
+  pass "OOv3.getMinimumBond(USDC.e) == $MINBOND <= 500e6"
+else
+  fail "OOv3.getMinimumBond(USDC.e) == ${MINBOND:-<call failed>} (UmaOov3Arbitrator bond 500e6 must be >= this)"
+fi
 
 # 3. ASSERT_TRUTH2 whitelisted
 AT2="$(c "$WHITELIST" "isIdentifierSupported(bytes32)(bool)" "$(cast format-bytes32-string ASSERT_TRUTH2)")"
