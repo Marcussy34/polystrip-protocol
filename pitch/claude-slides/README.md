@@ -4,7 +4,7 @@ This folder is a snapshot of the PolyStrip pitch deck built as a claude.ai Slide
 The live, editable deck is the artifact itself. These files are kept for history and review.
 
 - Artifact: https://claude.ai/artifact/RNP2Gq5MWuaryArATnkanZ
-- Snapshot of artifact version `1796460219-80ea` (Dec 5, 2026)
+- Snapshot of artifact version `1796460625-2363` (Dec 5, 2026)
 - Theme: matches `apps/web/src/app/globals.css` ("paper ledger": Spectral, IBM Plex Sans, IBM Plex Mono, 87/13 floor-spread rule)
 
 ## Files
@@ -22,7 +22,7 @@ The live, editable deck is the artifact itself. These files are kept for history
 4. `fail`: Problem 02, why existing solutions fail
 5. `english`: Problem 03, why smart contracts alone can't fix it (Polymarket Rules screenshot)
 6. `solution`: IS A / WHERE / AND
-7. `how`: architecture diagram
+7. `how`: architecture diagram (icons, contract and function names)
 8. `demo`: "Demo." divider, with the live run sheet in its notes
 9. `close`: closing line
 10. `appx-compare`, `appx-fee`, `appx-upgrade`, `appx-sources`: appendix for Q&A only

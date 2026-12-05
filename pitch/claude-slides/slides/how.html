@@ -2,50 +2,52 @@
 <div class="splitbar"><div class="f"></div><div class="s"></div></div>
 <div class="chrome"><div class="brand"><svg aria-label="PolyStrip logo" width="40" height="40" viewBox="0 0 30 30"><rect x="1" y="5" width="20" height="20" rx="2" fill="#0f3933"/><rect x="23" y="5" width="6" height="20" rx="1.5" fill="#97fce3" stroke="#0b1f1a"/><path d="M22 3v24" stroke="#0b1f1a" stroke-width="1.5" stroke-dasharray="2.5 2" fill="none"/></svg><span class="brand-word">PolyStrip</span></div><p class="kicker">How it works</p></div>
 <h2 style="margin-bottom:32px">How PolyStrip works</h2>
-<!-- Grid: cols 0,448,896,1344 (w320); rows 0,240,480 (h140); Polymarket spans 1344,0,320,620.
+<!-- Grid: cols 0,448,896,1344 (w320); rows 0,235,470 (h150); Polymarket spans 1344,0,320,620.
      D 0,0  R 448,0  H 896,0  PM 1344,0,320,620
-     T 0,240  V 448,240  CV 896,240
-     X 0,480 -->
+     T 0,235  V 448,235  CV 896,235
+     X 0,470
+     Row centres y 75, 310, 545. Pinned children: 8 boxes + 9 connectors + 6 labels = 23. -->
 <div class="arch rise">
-<div class="nd agent" style="left:0;top:0;width:320px;height:140px"><p class="nd-k">01 · AI AGENT</p><p class="nd-t">Discovery</p><p class="nd-s">proposes a pair</p></div>
-<div class="nd" style="left:448px;top:0;width:320px;height:140px"><p class="nd-k">01 · CONTRACT</p><p class="nd-t">Registry</p><p class="nd-s">approves or slashes</p></div>
-<div class="nd agent" style="left:896px;top:0;width:320px;height:140px"><p class="nd-k">01 · AI AGENT</p><p class="nd-t">Hunter</p><p class="nd-s">audits English rules</p></div>
+<div class="nd agent" style="left:0;top:0;width:320px;height:150px"><div class="nd-h"><svg aria-label="Linked nodes icon" width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#97fce3"/><g fill="none" stroke="#0b1f1a" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="26" r="4"/><circle cx="28" cy="26" r="4"/><circle cx="20" cy="12" r="4"/><path d="M14 22.5 L18 15.5 M26 22.5 L22 15.5 M16 26 H24"/></g></svg><p class="nd-k">01 · AI AGENT</p></div><p class="nd-t">Discovery</p><p class="nd-m">proposeEdge()</p></div>
+<div class="nd" style="left:448px;top:0;width:320px;height:150px"><div class="nd-h"><svg aria-label="Shield icon" width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#0f3933"/><g fill="none" stroke="#97fce3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 8 L30 12 V20 C30 26 26 30 20 32 C14 30 10 26 10 20 V12 Z"/><path d="M15.5 20.5 L19 24 L25 16.5"/></g></svg><p class="nd-k">01 · CONTRACT</p></div><p class="nd-t">Registry</p><p class="nd-m">ImplicationRegistry</p></div>
+<div class="nd agent" style="left:896px;top:0;width:320px;height:150px"><div class="nd-h"><svg aria-label="Crosshair icon" width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#97fce3"/><g fill="none" stroke="#0b1f1a" stroke-width="2.4" stroke-linecap="round"><circle cx="20" cy="20" r="9"/><path d="M20 7 V13 M20 27 V33 M7 20 H13 M27 20 H33"/></g><circle cx="20" cy="20" r="2.2" fill="#0b1f1a"/></svg><p class="nd-k">01 · AI AGENT</p></div><p class="nd-t">Hunter</p><p class="nd-m">challengeEdge()</p></div>
 <div class="nd ext" style="left:1344px;top:0;width:320px;height:620px">
-<div><p class="nd-k">POLYMARKET</p><p class="nd-t">English rules</p><p class="nd-s">UMA adapter</p></div>
-<div><p class="nd-k">04 · SETTLE</p><p class="nd-t">YES / NO tokens</p><p class="nd-s">pays the $1.00 floor</p></div>
+<div><div class="nd-h"><svg aria-label="Rules document icon" width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#0b1f1a"/><g fill="none" stroke="#f7f4ec" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8 H24 L29 13 V32 H13 Z"/><path d="M24 8 V13 H29"/><path d="M17 19 H25 M17 23 H25 M17 27 H22"/></g></svg><p class="nd-k">POLYMARKET</p></div><p class="nd-t">English rules</p><p class="nd-m">UmaCtfAdapter</p></div>
+<div style="border-top:2px dashed rgba(11,31,26,0.3);border-bottom:2px dashed rgba(11,31,26,0.3);padding:14px 0"><p class="nd-m">resolved by UMA</p><p class="nd-m">USDC.e collateral</p></div>
+<div><div class="nd-h"><svg aria-label="Tokens icon" width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#0b1f1a"/><g fill="none" stroke="#f7f4ec" stroke-width="2.4"><circle cx="16" cy="23" r="7"/><circle cx="24" cy="17" r="7"/></g></svg><p class="nd-k">04 · SETTLE</p></div><p class="nd-t">CTF tokens</p><p class="nd-m">redeemPositions()</p></div>
 </div>
-<div class="nd" style="left:0;top:240px;width:320px;height:140px"><p class="nd-k">02 · STRIP</p><p class="nd-t">Trader</p><p class="nd-s">deposits YES + NO</p></div>
-<div class="nd" style="left:448px;top:240px;width:320px;height:140px;box-shadow:6px 6px 0 0 #07734f"><p class="nd-k">02 · CONTRACT</p><p class="nd-t">PolyStripVault</p><p class="nd-s">mints pSpread</p></div>
-<div class="nd" style="left:896px;top:240px;width:320px;height:140px"><p class="nd-k">02 · LENDERS</p><p class="nd-t">Credit vault</p><p class="nd-s">Senior + Junior LPs</p></div>
-<div class="nd" style="left:0;top:480px;width:320px;height:140px"><p class="nd-k">03 · EXIT</p><p class="nd-t">Exit early</p><p class="nd-s">Solver or v4 pool</p></div>
-<x-connector x1="320" y1="70" x2="448" y2="70" style="color:#0b1f1a;border-width:3px"></x-connector>
-<x-connector x1="896" y1="70" x2="768" y2="70" style="color:#0b1f1a;border-width:3px"></x-connector>
-<x-connector x1="1344" y1="70" x2="1216" y2="70" style="color:#0b1f1a;border-width:3px"></x-connector>
-<x-connector x1="608" y1="140" x2="608" y2="240" style="color:#0b1f1a;border-width:3px"></x-connector>
+<div class="nd" style="left:0;top:235px;width:320px;height:150px"><div class="nd-h"><svg aria-label="Person icon" width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#0f3933"/><g fill="none" stroke="#97fce3" stroke-width="2.4" stroke-linecap="round"><circle cx="20" cy="15" r="5"/><path d="M11 31 C12 25.5 15.5 23 20 23 C24.5 23 28 25.5 29 31"/></g></svg><p class="nd-k">02 · STRIP</p></div><p class="nd-t">Trader</p><p class="nd-m">YES(B) + NO(A)</p></div>
+<div class="nd" style="left:448px;top:235px;width:320px;height:150px;box-shadow:6px 6px 0 0 #07734f"><div class="nd-h"><svg aria-label="Vault icon" width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#0f3933"/><g fill="none" stroke="#97fce3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="22" height="20" rx="3"/><circle cx="20" cy="19" r="5"/><path d="M20 19 L23 16.5 M13 29 V32 M27 29 V32"/></g></svg><p class="nd-k">02 · CONTRACT</p></div><p class="nd-t">PolyStripVault</p><p class="nd-m">strip() → pSpread</p></div>
+<div class="nd" style="left:896px;top:235px;width:320px;height:150px"><div class="nd-h"><svg aria-label="Stacked tranches icon" width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#0f3933"/><g fill="none" stroke="#97fce3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15 L20 10 L30 15 L20 20 Z"/><path d="M10 21 L20 26 L30 21"/><path d="M10 27 L20 32 L30 27"/></g></svg><p class="nd-k">02 · LENDERS</p></div><p class="nd-t">Credit vault</p><p class="nd-m">Senior + Junior</p></div>
+<div class="nd" style="left:0;top:470px;width:320px;height:150px"><div class="nd-h"><svg aria-label="Exit arrow icon" width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#0f3933"/><g fill="none" stroke="#97fce3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10 H11 V30 H18"/><path d="M17 20 H31 M26 15 L31 20 L26 25"/></g></svg><p class="nd-k">03 · EXIT</p></div><p class="nd-t">Exit early</p><p class="nd-m">EIP-712 / v4 hook</p></div>
+<x-connector x1="320" y1="75" x2="448" y2="75" style="color:#0b1f1a;border-width:3px"></x-connector>
+<x-connector x1="896" y1="75" x2="768" y2="75" style="color:#0b1f1a;border-width:3px"></x-connector>
+<x-connector x1="1344" y1="75" x2="1216" y2="75" style="color:#0b1f1a;border-width:3px"></x-connector>
+<x-connector x1="608" y1="150" x2="608" y2="235" style="color:#0b1f1a;border-width:3px"></x-connector>
 <x-connector x1="320" y1="310" x2="448" y2="310" head="both" style="color:#0b1f1a;border-width:3px"></x-connector>
 <x-connector x1="896" y1="310" x2="768" y2="310" style="color:#07734f;border-width:4px"></x-connector>
 <x-connector x1="1344" y1="310" x2="1216" y2="310" style="color:#07734f;border-width:4px"></x-connector>
-<x-connector x1="160" y1="380" x2="160" y2="480" style="color:#0b1f1a;border-width:3px"></x-connector>
-<x-connector x1="608" y1="380" x2="1344" y2="550" route="vh" style="color:#07734f;border-width:4px"></x-connector>
-<p class="lab" style="left:1240px;top:22px;width:88px">reads</p>
-<p class="lab" style="left:624px;top:174px;width:160px">approved</p>
+<x-connector x1="160" y1="385" x2="160" y2="470" style="color:#0b1f1a;border-width:3px"></x-connector>
+<x-connector x1="608" y1="385" x2="1344" y2="545" route="vh" style="color:#07734f;border-width:4px"></x-connector>
+<p class="lab" style="left:1240px;top:27px;width:88px">reads</p>
+<p class="lab" style="left:624px;top:177px;width:160px">approved</p>
 <p class="lab money" style="left:794px;top:256px;width:88px">$0.99</p>
 <p class="lab money" style="left:1242px;top:256px;width:88px">$1.00</p>
-<p class="lab" style="left:176px;top:414px;width:220px">exit anytime</p>
-<p class="lab money" style="left:760px;top:504px;width:300px">redeem at expiry</p>
+<p class="lab" style="left:176px;top:412px;width:220px">exit anytime</p>
+<p class="lab money" style="left:760px;top:500px;width:300px">redeem at expiry</p>
 </div>
 <div class="legend rise d2">
 <div class="legend-i"><div class="sw" style="background:#0b1f1a"></div><p class="legend-t">AI agents</p></div>
 <div class="legend-i"><div class="sw" style="background:#f7f4ec"></div><p class="legend-t">PolyStrip contracts on Polygon</p></div>
 <div class="legend-i"><div class="sw" style="background:#eee9dd;border-style:dashed"></div><p class="legend-t">Polymarket</p></div>
-<div class="legend-i"><div class="sw" style="background:#07734f;border-color:#07734f;height:8px;border-radius:4px"></div><p class="legend-t">Money flow</p></div>
+<div class="legend-i"><div class="sw" style="background:#07734f;border-color:#07734f;height:8px;border-radius:4px"></div><p class="legend-t">Money flow (USDC.e)</p></div>
 </div>
 <aside>[1:00 to 1:15, 15 seconds. Show briefly; the demo walks through each step.]
 “It works in four steps. Discovery agents propose pairs while Hunter agents audit the English rules for a bounty. Approved pairs lock in the vault, advancing 99 cents upfront and minting a pSpread token. Traders exit early via gasless solvers or our Uniswap v4 hook pool, and at expiry, Polymarket CTF settles the debt with a Junior tranche absorbing any tail risk first.”
 
 How to read the diagram:
-01 Audit: Discovery agent proposes a pair to ImplicationRegistry; Hunter agent reads the Polymarket rules (UmaCtfAdapter ancillaryData) and challenges bad pairs, slashing the proposer’s bond. Approved pairs go to the vault.
-02 Strip: the trader deposits YES + NO into PolyStripVault, which mints pSpread. TranchedCreditVault (Senior sPolyUSDC + Junior jPolyUSDC) advances $0.99 USDC.e.
-03 Exit: anytime via the gasless EIP-712 Solver (IntentUnwindRouter) or the sPolyUSDC / USDC.e Uniswap v4 UtilizationFeeHook pool.
-04 Settle: at expiry LegacyCtfAdapter redeems the Polymarket V1 CTF tokens; the $1.00 floor repays the credit vault, and the Junior tranche absorbs any shortfall first.</aside>
+01 Audit: the Discovery agent calls ImplicationRegistry.proposeEdge() with a bond. The Hunter agent reads the Polymarket rules (UmaCtfAdapter ancillaryData) and calls challengeEdge() on bad pairs, slashing the proposer’s bond. Approved (ACTIVE) pairs go to the vault.
+02 Strip: the trader deposits YES(B) + NO(A) into PolyStripVault.strip(), which mints pSpread. TranchedCreditVault (ERC-4626 Senior sPolyUSDC + Junior jPolyUSDC) advances $0.99 USDC.e.
+03 Exit: anytime via the gasless EIP-712 Solver (IntentUnwindRouter.fillUnwind) or the sPolyUSDC / USDC.e Uniswap v4 UtilizationFeeHook pool.
+04 Settle: at expiry LegacyCtfAdapter calls redeemPositions() on the Polymarket V1 CTF; the $1.00 floor repays the credit vault, and the Junior tranche absorbs any shortfall first.</aside>
 </section>
