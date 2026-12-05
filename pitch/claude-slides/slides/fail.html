@@ -1,19 +1,23 @@
-<section id="fail" class="content">
+<section id="fail" class="content" style="padding-bottom:220px">
 <div class="splitbar"><div class="f"></div><div class="s"></div></div>
 <div class="chrome"><div class="brand"><svg aria-label="PolyStrip logo" width="40" height="40" viewBox="0 0 30 30"><rect x="1" y="5" width="20" height="20" rx="2" fill="#0f3933"/><rect x="23" y="5" width="6" height="20" rx="1.5" fill="#97fce3" stroke="#0b1f1a"/><path d="M22 3v24" stroke="#0b1f1a" stroke-width="1.5" stroke-dasharray="2.5 2" fill="none"/></svg><span class="brand-word">PolyStrip</span></div><p class="kicker">Problem <span class="em">02</span> / 03</p></div>
 <h2>Why existing solutions fail</h2>
 <div class="split">
 <div class="exists rise">
 <p class="kicker" style="padding-bottom:8px">What exists today</p>
-<div class="exists-row"><p class="exists-name">NegRisk netting</p><p class="pill">One event only</p></div>
-<div class="exists-row"><p class="exists-name">Gondor lending</p><p class="pill">2x max</p></div>
-<div class="exists-row"><p class="exists-name">Price-based loans</p><p class="pill">Liquidate on wicks</p></div>
+<div class="exists-row"><p class="exists-name">NegRisk netting <span class="num" style="font-size:24px;color:#55524c">[1][2]</span></p><p class="pill">One event only</p></div>
+<div class="exists-row"><p class="exists-name">Gondor lending <span class="num" style="font-size:24px;color:#55524c">[3]</span></p><p class="pill">2x max</p></div>
+<div class="exists-row"><p class="exists-name">Price-based loans <span class="num" style="font-size:24px;color:#55524c">[3]</span></p><p class="pill">Liquidate on wicks</p></div>
 </div>
 <div class="say" style="width:auto;flex:1">
 <p class="say-line rise d1">Your <b class="emerald">$1.00</b> floor never breaks.</p>
 <p class="say-line rise d2">You still get <b class="crim">liquidated</b>.</p>
-<p class="cite rise d3">Polymarket Gamma API · Gondor’s own posts, Dec 2025</p>
 </div>
+</div>
+<div style="position:absolute;left:128px;bottom:56px;width:1664px;display:flex;flex-direction:column;gap:4px;padding-top:16px;border-top:2px dashed rgba(11,31,26,0.3)">
+<p class="num" style="font-size:24px;line-height:31px;color:#55524c;margin:0">[1] NegRisk nets outcomes inside one event · github.com/Polymarket/neg-risk-ctf-adapter</p>
+<p class="num" style="font-size:24px;line-height:31px;color:#55524c;margin:0">[2] ETH ladder is negRisk: false · gamma-api.polymarket.com/events?slug=ethereum-above-on-december-6-2026</p>
+<p class="num" style="font-size:24px;line-height:31px;color:#55524c;margin:0">[3] Gondor beta terms (50% LTV, price oracle) · x.com/gondorfi/status/1998754620416344483</p>
 </div>
 <aside>[0:22 to 0:34, 12 seconds]
 “NegRisk only covers admin-picked brackets inside one event. Price-based lending caps you around 2x and can liquidate you on a mid-week price wick, even though your $1.00 floor never broke.”
