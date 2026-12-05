@@ -8,7 +8,7 @@ The live, editable deck is the artifact itself. These files are kept for history
 - Theme: matches `apps/web/src/app/globals.css` ("paper ledger": Spectral, IBM Plex Sans, IBM Plex Mono, 87/13 floor-spread rule)
 - Positioning: a cash-stripping protocol for onchain prediction markets, with Polymarket as the first live integration.
 - Editable export for anyone without Claude: [`../polystrip-pitch.pptx`](../polystrip-pitch.pptx) (PowerPoint, Keynote or Google Slides). It uses IBM Plex fonts; install them or the app substitutes a similar face.
-- Note: the pptx was exported from version `1796465452-3614`, before the problem-slide reframe below. Re-export it from the artifact to match this snapshot.
+- The pptx was exported from this same version (`1796467341-b712`).
 
 ## Files
 
