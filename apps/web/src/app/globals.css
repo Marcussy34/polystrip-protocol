@@ -1,80 +1,121 @@
 @import 'tailwindcss';
 
+/*
+ * PolyStrip "paper ledger" theme.
+ * Semantic token names are kept from the old neon theme so components keep working:
+ *   cyan    → primary ink-green (pFloor)      emerald → gain text
+ *   crimson → loss / slash                    amber   → warming / caution (gold text)
+ *   violet  → challenged (ink)                void    → page ground
+ */
 @theme {
-  --color-void: #05070d;
-  --color-glass: rgba(10, 15, 28, 0.78);
-  --color-edge: rgba(0, 240, 255, 0.16);
-  --color-cyan: #00f0ff;
-  --color-emerald: #00ff9d;
-  --color-violet: #a855f7;
-  --color-crimson: #ff2e63;
-  --color-amber: #ffb800;
-  --color-ink: #e6fbff;
-  --color-dim: #9db4c8; /* ≥ 4.5:1 on glass over void */
+  --color-void: #d8d3c5;
+  --color-ground: #d8d3c5;
+  --color-panel: #eee9dd;
+  --color-glass: #f7f4ec;
+  --color-raised: #f7f4ec;
+  --color-edge: rgba(11, 31, 26, 0.35);
+  --color-ink: #0b1f1a;
+  --color-dim: #55524c;
+  --color-cyan: #0f3933;
+  --color-emerald: #07734f;
+  --color-crimson: #b8281a;
+  --color-amber: #7a5c2b;
+  --color-violet: #0b1f1a;
+  --color-mint: #97fce3;
+  --color-gold: #ccaa77;
+  --color-junior: #e07a2f;
+  --color-junior-ink: #8a4513;
+  --color-slash-tint: #fbe3df;
 
-  --font-display: var(--font-space-grotesk), system-ui, sans-serif;
-  --font-hero: var(--font-orbitron), var(--font-space-grotesk), sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --font-display: var(--font-plex-sans), system-ui, sans-serif;
+  --font-hero: var(--font-spectral), Georgia, serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 
   --animate-pulse-dot: pulse-dot 1.6s ease-in-out infinite;
-  --animate-stamp-in: stamp-in 260ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
-  --animate-line-in: line-in 220ms ease-out both;
+  --animate-stamp-in: stamp-in 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-line-in: line-in 180ms cubic-bezier(0.23, 1, 0.32, 1) both;
 }
 
 @keyframes pulse-dot {
-  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 var(--accent); }
-  50% { opacity: 0.55; box-shadow: 0 0 0 4px transparent; }
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
 }
 @keyframes stamp-in {
-  from { opacity: 0; transform: rotate(-6deg) scale(1.8); }
+  from { opacity: 0; transform: rotate(-6deg) scale(1.15); }
   to { opacity: 1; transform: rotate(-6deg) scale(1); }
 }
 @keyframes line-in {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
-html { background: var(--color-void); color: var(--color-ink); }
-/* body stays transparent so the fixed -z-10 GradientASCII layer paints above the void base */
-body { background: transparent; font-family: var(--font-display); -webkit-font-smoothing: antialiased; min-height: 100vh; }
-a { color: var(--color-cyan); }
-a:hover { color: var(--color-ink); }
-::selection { background: rgba(0, 240, 255, 0.3); }
+html { background: var(--color-ground); color: var(--color-ink); }
+body {
+  font-family: var(--font-display);
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  /* ruled ledger paper */
+  background-color: var(--color-ground);
+  background-image: linear-gradient(rgba(11, 31, 26, 0.07) 1px, transparent 1px);
+  background-size: 100% 32px;
+}
+a { color: var(--color-ink); }
+a:hover { color: var(--color-cyan); }
+::selection { background: rgba(151, 252, 227, 0.6); }
+
+button { transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms cubic-bezier(0.23, 1, 0.32, 1); }
+button:not(:disabled):active { transform: scale(0.97); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: opacity 150ms !important; }
+}
 
 @layer components {
   .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
-  /* <HudCard>: plain glass by default; .hud-primary adds the four 10px L-brackets + glow (one per screen) */
-  .hud-card {
-    --accent: var(--color-cyan);
-    position: relative;
-    background: var(--color-glass);
-    border: 1px solid rgba(157, 180, 200, 0.14);
-    backdrop-filter: blur(12px);
+  /* The 87/13 floor/spread split rule: top of every panel, active nav marker. */
+  .split-rule { background: linear-gradient(90deg, #0f3933 0 87%, #97fce3 87% 100%); }
+
+  /* <HudCard>: folder-tab panel. */
+  .hud-card { --accent: var(--color-cyan); position: relative; display: flex; flex-direction: column; }
+  .hud-tab {
+    align-self: flex-start;
+    background: var(--color-ink);
+    color: var(--color-raised);
+    padding: 10px 40px 9px 14px;
+    clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 100%, 0 100%);
+    border-radius: 6px 0 0 0;
   }
-  .hud-primary { border-color: var(--color-edge); }
-  .hud-primary::before {
-    content: '';
-    position: absolute;
-    inset: -1px;
-    pointer-events: none;
-    --b: linear-gradient(var(--accent), var(--accent));
-    background:
-      var(--b) top left / 10px 2px no-repeat, var(--b) top left / 2px 10px no-repeat,
-      var(--b) top right / 10px 2px no-repeat, var(--b) top right / 2px 10px no-repeat,
-      var(--b) bottom left / 10px 2px no-repeat, var(--b) bottom left / 2px 10px no-repeat,
-      var(--b) bottom right / 10px 2px no-repeat, var(--b) bottom right / 2px 10px no-repeat;
+  .hud-body {
+    flex: 1;
+    background: var(--color-raised);
+    border: 1px solid var(--color-ink);
+    border-radius: 0 6px 10px 10px;
+    overflow: hidden;
   }
-  /* Scanlines: one 2px repeating gradient at 3% — opt-in, never on text-heavy panels */
-  .hud-scan::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: repeating-linear-gradient(0deg, rgba(230, 251, 255, 0.03) 0 1px, transparent 1px 2px);
+  .hud-body::before { content: ''; display: block; height: 6px; background: linear-gradient(90deg, #0f3933 0 87%, #97fce3 87% 100%); }
+  .hud-primary .hud-body { box-shadow: 4px 4px 0 0 var(--color-ink); }
+
+  /* Dark terminal block: re-scope tones so they stay legible on ink. */
+  .term {
+    --color-ink: #f7f4ec;
+    --color-dim: #b9b4a5;
+    --color-cyan: #97fce3;
+    --color-emerald: #5fe3a1;
+    --color-crimson: #ff8a7d;
+    --color-amber: #e8c98f;
+    --color-violet: #d8d3c5;
+    background: #0b1f1a;
+    color: #f7f4ec;
+    border-radius: 6px;
   }
 
-  /* Neon glow — only on state changes and key numbers */
-  .glow-border { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent), 0 0 24px -4px color-mix(in srgb, var(--accent) 50%, transparent); }
-  .glow-text { text-shadow: 0 0 12px color-mix(in srgb, var(--accent) 40%, transparent); }
+  /* Old neon helpers, now intentionally inert. */
+  .hud-scan::after { content: none; }
+  .glow-border { box-shadow: none; }
+  .glow-text { text-shadow: none; }
+
+  /* Ledger rule used between rows. */
+  .rule-dashed { border-bottom: 1px dashed var(--color-edge); }
 }
