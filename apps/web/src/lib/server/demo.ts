@@ -8,6 +8,23 @@ import type { DemoResponse, TxRef } from '@/lib/protocol/types';
 
 const exec = promisify(execFile);
 export const MOCK = process.env.NEXT_PUBLIC_MOCK_MODE !== 'false';
+export const IS_MAINNET = process.env.NEXT_PUBLIC_CHAIN_ID === '137';
+
+/**
+ * Chain 137 policy: the hosted app holds NO private keys. Every /api/demo/* route returns 403.
+ * Fork-only actions (reset, forced resolve, crash, clean-edge warp) cannot exist on mainnet, and the
+ * agents (Discovery, Hunter, Solver, keeper) run as local CLIs with their own env keys.
+ */
+export function mainnetForbidden(route: string) {
+  if (!IS_MAINNET) return null;
+  return NextResponse.json(
+    {
+      error: `/api/demo/${route} is disabled on Polygon Mainnet (137): the hosted app holds no private keys. ` +
+        'Run the agents as local CLIs (pnpm --filter @polystrip/agents ...); trader actions sign in your wallet.',
+    },
+    { status: 403 },
+  );
+}
 const RPC = process.env.RPC_URL ?? 'http://127.0.0.1:8545';
 const ROOT = path.resolve(process.cwd(), process.env.REPO_ROOT ?? '../..');
 

@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server';
 import type { Address, Hex } from 'viem';
-import { body } from '@/lib/server/demo';
+import { body, mainnetForbidden } from '@/lib/server/demo';
 import { runSolverUnwind } from '@/lib/server/forkActions';
 
 export const runtime = 'nodejs';
 
 /** Exit Solver endpoint: fills trader's gasless EIP-712 UnwindIntent + ERC20Permit on IntentUnwindRouter. */
 export async function POST(req: Request) {
+  const forbidden = mainnetForbidden('unwind');
+  if (forbidden) return forbidden;
   try {
     const payload = await body<{
       intent: { trader: Address; edgeId: Hex; spreadAmount: string; minUsdcOut: string; deadline: string; nonce: string };

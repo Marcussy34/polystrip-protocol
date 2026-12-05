@@ -6,4 +6,4 @@ export { Stamp } from './Stamp';
 export { SourceRow } from './SourceRow';
 export { NeonButton } from './NeonButton';
 export { TxCard, ErrorLine } from './TxCard';
-export { CopyHex, Details } from './CopyHex';
+export { CopyHex, Details, ExplorerLink } from './CopyHex';

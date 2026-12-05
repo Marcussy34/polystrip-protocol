@@ -1,4 +1,29 @@
-import { decodeEventLog, hexToString, parseAbi, zeroHash, type Abi, type Address, type Hex, type Log } from 'viem';
+/**
+ * Onchain protocol: one implementation for the Anvil fork (31337) and live Polygon Mainnet (137).
+ *
+ *   fork    -> trader = Anvil demo key (NEXT_PUBLIC_DEMO_TRADER_KEY), demo actions via /api/demo/*.
+ *   mainnet -> trader = connected wagmi wallet (strip, EIP-712 unwind + permit, claimSpread,
+ *              settleEdge and the Uniswap v4 exit swap are all wallet-signed in the browser);
+ *              fork-only demo actions throw; logs are scanned in chunks from deployBlock.
+ */
+import {
+  decodeEventLog,
+  hexToString,
+  parseAbi,
+  zeroAddress,
+  zeroHash,
+  type Abi,
+  type Account,
+  type Address,
+  type Chain,
+  type Hex,
+  type Log,
+  type PublicClient,
+  type Transport,
+  type WalletClient,
+} from 'viem';
+import { getAccount, getWalletClient } from 'wagmi/actions';
+import type { PolyStripDeployments } from '@polystrip/shared';
 import {
   CREDIT_VAULT_ABI,
   CTF_ABI,
@@ -10,21 +35,26 @@ import {
   VAULT_ABI,
 } from '@polystrip/shared/src/abis';
 import deployments from '@deployments';
-import fx from '@shared/fixtures/fork-quotes.json';
-import { demoTrader, polygonFork, publicClient, traderWallet } from '../chain';
+import { fx } from '../fixtures';
+import { CHAIN_ID, CHAIN_LABEL, IS_MAINNET, chain, demoTrader, publicClient, traderWallet, wagmiConfig } from '../chain';
+import { MAINNET_V4_MAX_USDC, MAINNET_V4_PRICE_LIMIT_BPS, V4_SWAP_ROUTER_ABI, v4ExitSwapArgs } from '../v4';
 import { demoApi } from './demoClient';
+import { createLogScanner } from './logs';
 import { pairNames } from '../pairName';
 import type {
   AgentInfo,
   AuditView,
   Balances,
+  DemoResponse,
   Edge,
   EdgeState,
   HookStatus,
   LegResolution,
+  LegStatus,
   Protocol,
   ProtocolEvent,
   Quote,
+  SignedUnwind,
   TxRef,
   Witness,
 } from './types';
@@ -92,29 +122,17 @@ const PERMIT_TYPES = {
   ],
 } as const;
 
-const D = deployments as {
-  chainId: number;
-  forkBlock: number;
-  usdcE: Address;
-  ctf: Address;
-  umaCtfAdapter: Address;
-  uniswapV4PoolManager: Address;
-  utilizationFeeHook: Address;
-  v4SwapRouter: Address;
-  implicationRegistry: Address;
-  polyStripVault: Address;
-  tranchedCreditVault: Address;
-  sPolyUSDC: Address;
-  jPolyUSDC: Address;
-  intentUnwindRouter: Address;
-  mockLendingVault: Address;
-  discoveryAgent: Address;
-  hunterAgent: Address;
-  solverAgent: Address;
-  trader: Address;
-};
+// `@deployments` is aliased per chain in next.config.ts (deployments.json | deployments.mainnet.json).
+const D = deployments as unknown as PolyStripDeployments;
+if (D.chainId !== CHAIN_ID) {
+  throw new Error(`deployments chainId ${D.chainId} does not match NEXT_PUBLIC_CHAIN_ID ${CHAIN_ID}`);
+}
 
-const FROM_BLOCK = BigInt(D.forkBlock ?? fx.forkBlock);
+const FROM_BLOCK = BigInt(D.deployBlock ?? D.forkBlock ?? fx.forkBlock ?? 0);
+/** eth_getLogs window; Polygon RPCs commonly cap ranges at 1k-10k blocks. */
+const LOG_CHUNK = Number(process.env.NEXT_PUBLIC_LOG_CHUNK_BLOCKS ?? '2000');
+/** Block polling for UI refresh. Polygon makes a block every ~2s; refetching everything that often is wasteful on a public RPC. */
+const POLL_MS = Number(process.env.NEXT_PUBLIC_POLL_MS ?? (IS_MAINNET ? '8000' : '2000'));
 
 const questionByCondition = Object.fromEntries(
   Object.entries(fx.questions).map(([key, q]) => [q.conditionId.toLowerCase(), { key, questionId: q.questionId as Hex }]),
@@ -125,53 +143,94 @@ const logSources: { address: Address; abi: Abi }[] = [
   { address: D.polyStripVault, abi: [...VAULT_ABI, ...EXTRA_VAULT_ABI] as Abi },
   { address: D.intentUnwindRouter, abi: [...UNWIND_ROUTER_ABI, ...EXTRA_ROUTER_ABI] as Abi },
 ];
+const abiByAddress = new Map(logSources.map((s) => [s.address.toLowerCase(), s.abi]));
+
+const scanner = createLogScanner({
+  client: publicClient as PublicClient,
+  addresses: logSources.map((s) => s.address),
+  fromBlock: FROM_BLOCK,
+  chunk: LOG_CHUNK,
+  // Cache on mainnet only: on the fork, Reset demo (evm_revert) must drop reverted events.
+  cache: IS_MAINNET,
+});
+const blockTs = new Map<number, number>();
 
 async function readLogs(): Promise<ProtocolEvent[]> {
   const out: ProtocolEvent[] = [];
-  for (const src of logSources) {
-    const logs: Log[] = await publicClient.getLogs({ address: src.address, fromBlock: FROM_BLOCK });
-    for (const log of logs) {
-      try {
-        const ev = decodeEventLog({ abi: src.abi, data: log.data, topics: log.topics });
-        const args = Object.fromEntries(
-          Object.entries((ev.args ?? {}) as Record<string, unknown>).map(([k, v]) => [k, String(v)]),
-        );
-        out.push({
-          block: Number(log.blockNumber),
-          ts: 0,
-          name: ev.eventName ?? 'Unknown',
-          args,
-          tx: log.transactionHash ?? '',
-        });
-      } catch {
-        /* ignore non-matching topics */
-      }
+  const logs: Log[] = await scanner.scan();
+  for (const log of logs) {
+    const abi = abiByAddress.get(log.address.toLowerCase());
+    if (!abi) continue;
+    try {
+      const ev = decodeEventLog({ abi, data: log.data, topics: log.topics });
+      const args = Object.fromEntries(
+        Object.entries((ev.args ?? {}) as Record<string, unknown>).map(([k, v]) => [k, String(v)]),
+      );
+      out.push({
+        block: Number(log.blockNumber),
+        ts: 0,
+        name: ev.eventName ?? 'Unknown',
+        args,
+        tx: log.transactionHash ?? '',
+      });
+    } catch {
+      /* ignore non-matching topics */
     }
   }
-  const blocks = [...new Set(out.map((e) => e.block))];
-  const ts = new Map(
-    await Promise.all(
-      blocks.map(async (b) => [b, Number((await publicClient.getBlock({ blockNumber: BigInt(b) })).timestamp)] as const),
-    ),
+  const missing = [...new Set(out.map((e) => e.block))].filter((b) => !(IS_MAINNET && blockTs.has(b)));
+  await Promise.all(
+    missing.map(async (b) => {
+      blockTs.set(b, Number((await publicClient.getBlock({ blockNumber: BigInt(b) })).timestamp));
+    }),
   );
-  return out.map((e) => ({ ...e, ts: ts.get(e.block) ?? 0 })).sort((a, b) => a.block - b.block);
+  return out.map((e) => ({ ...e, ts: blockTs.get(e.block) ?? 0 })).sort((a, b) => a.block - b.block);
+}
+
+/** Waits for the receipt and throws if the transaction reverted (a mined revert is not a success). */
+async function receipt(hash: Hex, label: string) {
+  const r = await publicClient.waitForTransactionReceipt({ hash });
+  if (r.status !== 'success') throw new Error(`${label} reverted onchain (tx ${hash})`);
+  return r;
 }
 
 async function wait(hash: Hex, label: string): Promise<TxRef> {
-  const r = await publicClient.waitForTransactionReceipt({ hash });
+  const r = await receipt(hash, label);
   return { label, hash, block: Number(r.blockNumber) };
 }
 
-function requireSigner() {
-  if (!traderWallet || !demoTrader) throw new Error('NEXT_PUBLIC_DEMO_TRADER_KEY is not set');
-  return { wallet: traderWallet, account: demoTrader };
+type Signer = { wallet: WalletClient<Transport, Chain, Account>; account: Account };
+
+/** fork: Anvil demo key. mainnet: the connected wagmi wallet, which must be on chain 137. */
+async function requireSigner(): Promise<Signer> {
+  if (!IS_MAINNET) {
+    if (!traderWallet || !demoTrader) throw new Error('NEXT_PUBLIC_DEMO_TRADER_KEY is not set');
+    return { wallet: traderWallet as unknown as Signer['wallet'], account: demoTrader };
+  }
+  const acct = getAccount(wagmiConfig);
+  if (!acct.isConnected || !acct.address) throw new Error(`Connect a wallet on ${CHAIN_LABEL} to sign`);
+  if (acct.chainId !== CHAIN_ID) throw new Error(`Wrong network: switch your wallet to ${CHAIN_LABEL}`);
+  const wallet = (await getWalletClient(wagmiConfig, { chainId: CHAIN_ID })) as Signer['wallet'];
+  return { wallet, account: wallet.account };
 }
 
-export function createForkProtocol(): Protocol {
+/** Trader whose balances are shown: demo key on the fork, connected wallet (if any) on mainnet. */
+function traderAddress(): Address | undefined {
+  if (IS_MAINNET) return getAccount(wagmiConfig).address;
+  return (demoTrader?.address ?? D.trader) as Address;
+}
+
+function forkOnly(what: string): never {
+  throw new Error(`${what} is fork-only. On ${CHAIN_LABEL} it is disabled; Beat 3 runs on the labelled Anvil fork.`);
+}
+
+function agentsCliOnly(what: string): never {
+  throw new Error(`${what} runs as a CLI agent on ${CHAIN_LABEL} (pnpm --filter @polystrip/agents ...), not from the hosted app.`);
+}
+
+export function createOnchainProtocol(): Protocol {
   const subs = new Set<() => void>();
   const notify = () => subs.forEach((f) => f());
   const witnesses: Record<string, Witness> = {};
-  const trader = (demoTrader?.address ?? D.trader) as Address;
 
   const quoteForPair = (pairId: string): Quote => {
     const p = fx.pairs.find((x) => x.id === pairId) ?? fx.pairs[0];
@@ -259,9 +318,101 @@ export function createForkProtocol(): Protocol {
     return (await publicClient.getBlock()).timestamp;
   }
 
+  /** Mainnet: simulate first so reverts surface as readable errors before the wallet prompt. */
+  async function send(
+    { wallet, account }: Signer,
+    req: { address: Address; abi: Abi; functionName: string; args: readonly unknown[] },
+  ): Promise<Hex> {
+    if (IS_MAINNET) {
+      await publicClient.simulateContract({ account, ...req } as Parameters<typeof publicClient.simulateContract>[0]);
+    }
+    return wallet.writeContract({ account, chain, ...req } as Parameters<Signer['wallet']['writeContract']>[0]);
+  }
+
+  async function legStatus(conditionId: Hex, expectedEnd: bigint): Promise<LegStatus> {
+    const q = questionByCondition[conditionId.toLowerCase()];
+    const [den, adapterQ] = await Promise.all([
+      publicClient.readContract({ address: D.ctf, abi: CTF_ABI, functionName: 'payoutDenominator', args: [conditionId] }),
+      q
+        ? publicClient
+            .readContract({ address: D.umaCtfAdapter, abi: UMA_CTF_ADAPTER_ABI, functionName: 'questions', args: [q.questionId] })
+            .catch(() => undefined)
+        : Promise.resolve(undefined),
+    ]);
+    return {
+      conditionId,
+      questionId: q?.questionId,
+      payoutDenominator: den,
+      expectedEnd: expectedEnd > 0n ? Number(expectedEnd) : fx.questions[q?.key ?? '']?.expectedEndUnix,
+      adapterResolved: adapterQ ? Boolean(adapterQ[5]) : undefined,
+      adapterPaused: adapterQ ? Boolean(adapterQ[6]) : undefined,
+    };
+  }
+
+  /** EIP-712 UnwindIntent + ERC20Permit, signed by the trader (domains use the real chain id). */
+  async function signUnwind(edgeId: Hex, spreadAmount: bigint, minUsdcOut: bigint): Promise<SignedUnwind> {
+    // Never sign an intent that lets a solver pay nothing.
+    if (minUsdcOut <= 0n) throw new Error('Refusing to sign an unwind intent with minUsdcOut = 0');
+    if (spreadAmount <= 0n) throw new Error('Unwind amount must be positive');
+    const { wallet, account } = await requireSigner();
+    const spreadToken = await publicClient.readContract({
+      address: D.polyStripVault,
+      abi: VAULT_ABI,
+      functionName: 'getSpreadToken',
+      args: [edgeId],
+    });
+    const [permitNonce, tokenName] = await Promise.all([
+      publicClient.readContract({ address: spreadToken, abi: ERC20_ABI, functionName: 'nonces', args: [account.address] }),
+      publicClient.readContract({ address: spreadToken, abi: ERC20_ABI, functionName: 'name' }),
+    ]);
+    const deadline = (await now()) + 3600n;
+    const intentNonce = BigInt(Date.now());
+
+    const intent = { trader: account.address, edgeId, spreadAmount, minUsdcOut, deadline, nonce: intentNonce };
+    const intentSig = await wallet.signTypedData({
+      account,
+      domain: { name: 'PolyStripUnwindRouter', version: '1', chainId: CHAIN_ID, verifyingContract: D.intentUnwindRouter },
+      types: UNWIND_INTENT_TYPES,
+      primaryType: 'UnwindIntent',
+      message: intent,
+    });
+    const permit = { owner: account.address, spender: D.intentUnwindRouter, value: spreadAmount, nonce: permitNonce, deadline };
+    const permitSig = await wallet.signTypedData({
+      account,
+      domain: { name: tokenName, version: '1', chainId: CHAIN_ID, verifyingContract: spreadToken },
+      types: PERMIT_TYPES,
+      primaryType: 'Permit',
+      message: permit,
+    });
+    return {
+      intent: {
+        trader: account.address,
+        edgeId,
+        spreadAmount: spreadAmount.toString(),
+        minUsdcOut: minUsdcOut.toString(),
+        deadline: deadline.toString(),
+        nonce: intentNonce.toString(),
+      },
+      intentSig,
+      permit: { deadline: deadline.toString() },
+      permitSig,
+      chainId: CHAIN_ID,
+      router: D.intentUnwindRouter,
+    };
+  }
+
+  /** Fork: server route. Mainnet: fork-only (or CLI-agent-only) actions throw before any request. */
+  const demoCall = async (fn: () => Promise<DemoResponse>) => {
+    const r = await fn();
+    notify();
+    return r;
+  };
+
   const p: Protocol = {
-    mode: 'fork',
-    trader,
+    mode: IS_MAINNET ? 'mainnet' : 'fork',
+    get trader() {
+      return traderAddress() ?? zeroAddress;
+    },
     async params() {
       const b = await publicClient.getBlock();
       return {
@@ -284,6 +435,8 @@ export function createForkProtocol(): Protocol {
       return { advance, discount, fee, source: 'onchain' };
     },
     async getBalances(): Promise<Balances> {
+      const trader = traderAddress();
+      if (!trader) return { usdc: 0n, native: 0n, pSpread: {}, yesB: {}, noA: {} };
       const [usdc, native, edges] = await Promise.all([
         publicClient.readContract({ address: D.usdcE, abi: ERC20_ABI, functionName: 'balanceOf', args: [trader] }),
         publicClient.getBalance({ address: trader }),
@@ -298,7 +451,7 @@ export function createForkProtocol(): Protocol {
             functionName: 'getSpreadToken',
             args: [e.id],
           });
-          if (token !== '0x0000000000000000000000000000000000000000') {
+          if (token !== zeroAddress) {
             pSpread[e.id] = await publicClient.readContract({
               address: token,
               abi: ERC20_ABI,
@@ -410,10 +563,14 @@ export function createForkProtocol(): Protocol {
       };
     },
     async getLending() {
+      // MockLendingVault is a fork-only Beat 3 benchmark; it is not deployed on mainnet.
+      const trader = traderAddress();
+      if (IS_MAINNET || !D.mockLendingVault || !trader) return { ltvBps: 0n, isLiquidated: false, collateralValue: 0n };
+      const lender = D.mockLendingVault;
       const [loan, ltvBps, markPrice] = await Promise.all([
-        publicClient.readContract({ address: D.mockLendingVault, abi: MOCK_LENDING_ABI, functionName: 'loans', args: [trader] }),
-        publicClient.readContract({ address: D.mockLendingVault, abi: MOCK_LENDING_ABI, functionName: 'currentLtvBps', args: [trader] }),
-        publicClient.readContract({ address: D.mockLendingVault, abi: MOCK_LENDING_ABI, functionName: 'markPriceUsdc' }),
+        publicClient.readContract({ address: lender, abi: MOCK_LENDING_ABI, functionName: 'loans', args: [trader] }),
+        publicClient.readContract({ address: lender, abi: MOCK_LENDING_ABI, functionName: 'currentLtvBps', args: [trader] }),
+        publicClient.readContract({ address: lender, abi: MOCK_LENDING_ABI, functionName: 'markPriceUsdc' }),
       ]);
       const [collateralShares, , liquidated] = loan;
       const collateralValue =
@@ -429,9 +586,9 @@ export function createForkProtocol(): Protocol {
         publicClient.readContract({ address: D.implicationRegistry, abi: REGISTRY_ABI, functionName: 'getEdge', args: [edgeId] }),
         readLogs(),
       ]);
-      const [denA, denB] = await Promise.all([
-        publicClient.readContract({ address: D.ctf, abi: CTF_ABI, functionName: 'payoutDenominator', args: [edgeData.conditionIdA] }),
-        publicClient.readContract({ address: D.ctf, abi: CTF_ABI, functionName: 'payoutDenominator', args: [edgeData.conditionIdB] }),
+      const [legA, legB] = await Promise.all([
+        legStatus(edgeData.conditionIdA, edgeData.expectedEndA),
+        legStatus(edgeData.conditionIdB, edgeData.expectedEndB),
       ]);
       const readPayout = async (cid: Hex, den: bigint) => {
         if (den === 0n) return undefined;
@@ -441,33 +598,43 @@ export function createForkProtocol(): Protocol {
         ]);
         return [p0, p1] as const;
       };
-      const [A, B] = await Promise.all([readPayout(edgeData.conditionIdA, denA), readPayout(edgeData.conditionIdB, denB)]);
+      const [A, B] = await Promise.all([
+        readPayout(edgeData.conditionIdA, legA.payoutDenominator),
+        readPayout(edgeData.conditionIdB, legB.payoutDenominator),
+      ]);
       const ev = events.filter((e) => e.args.edgeId?.toLowerCase() === edgeId.toLowerCase());
-      const claimed = ev.find((e) => e.name === 'SpreadClaimed');
+      const trader = traderAddress()?.toLowerCase();
+      // Mainnet: only the connected wallet's claim counts as "your payout".
+      const claimed = ev.find((e) => e.name === 'SpreadClaimed' && (!IS_MAINNET || e.args.holder?.toLowerCase() === trader));
       return {
         A,
         B,
         settled: ev.some((e) => e.name === 'Settled'),
         claimed: claimed ? BigInt(claimed.args.usdcOut ?? claimed.args.amount ?? 0) : undefined,
+        legs: { A: legA, B: legB },
       };
     },
     async getHookStatus(): Promise<HookStatus> {
+      const trader = traderAddress();
       const [utilizationBps, feePips, sPolyBalance] = await Promise.all([
         publicClient.readContract({ address: D.tranchedCreditVault, abi: CREDIT_VAULT_ABI, functionName: 'utilization' }),
-        publicClient.readContract({ address: D.utilizationFeeHook, abi: UTILIZATION_FEE_HOOK_ABI, functionName: 'getDynamicFee' }),
-        publicClient.readContract({ address: D.sPolyUSDC, abi: ERC20_ABI, functionName: 'balanceOf', args: [trader] }),
+        publicClient.readContract({ address: D.utilizationFeeHook!, abi: UTILIZATION_FEE_HOOK_ABI, functionName: 'getDynamicFee' }),
+        trader
+          ? publicClient.readContract({ address: D.sPolyUSDC, abi: ERC20_ABI, functionName: 'balanceOf', args: [trader] })
+          : Promise.resolve(0n),
       ]);
       return {
         utilizationBps,
         feePips: Number(feePips),
-        hookAddress: D.utilizationFeeHook,
+        hookAddress: D.utilizationFeeHook!,
         poolManager: D.uniswapV4PoolManager,
         sPolyBalance,
       };
     },
 
     async strip(edgeId, amount, minOut) {
-      const { wallet, account } = requireSigner();
+      const signer = await requireSigner();
+      const { account } = signer;
       const edgeData = await publicClient.readContract({
         address: D.implicationRegistry,
         abi: REGISTRY_ABI,
@@ -491,55 +658,52 @@ export function createForkProtocol(): Protocol {
       ]);
 
       if (balNoA < amount || balYesB < amount) {
-        const approveHash = await wallet.writeContract({
-          account,
-          chain: polygonFork,
-          address: D.usdcE,
-          abi: ERC20_ABI,
-          functionName: 'approve',
-          args: [D.ctf, amount * 2n],
-        });
-        await publicClient.waitForTransactionReceipt({ hash: approveHash });
+        const needed = (balNoA < amount ? amount - balNoA : 0n) + (balYesB < amount ? amount - balYesB : 0n);
+        // Mainnet: skip the approval pop-up when the wallet already allows enough USDC.e.
+        const allowance = IS_MAINNET
+          ? await publicClient.readContract({ address: D.usdcE, abi: ERC20_ABI, functionName: 'allowance', args: [account.address, D.ctf] })
+          : 0n;
+        if (!IS_MAINNET || allowance < needed) {
+          const approveHash = await send(signer, {
+            address: D.usdcE,
+            abi: ERC20_ABI as Abi,
+            functionName: 'approve',
+            args: [D.ctf, IS_MAINNET ? needed : amount * 2n],
+          });
+          await receipt(approveHash, 'USDC.e approval');
+        }
         if (balNoA < amount) {
-          const h = await wallet.writeContract({
-            account,
-            chain: polygonFork,
+          const h = await send(signer, {
             address: D.ctf,
-            abi: CTF_ABI,
+            abi: CTF_ABI as Abi,
             functionName: 'splitPosition',
             args: [D.usdcE, zeroHash, edgeData.conditionIdA, [1n, 2n], amount - balNoA],
           });
-          await publicClient.waitForTransactionReceipt({ hash: h });
+          await receipt(h, 'splitPosition (leg A)');
         }
         if (balYesB < amount) {
-          const h = await wallet.writeContract({
-            account,
-            chain: polygonFork,
+          const h = await send(signer, {
             address: D.ctf,
-            abi: CTF_ABI,
+            abi: CTF_ABI as Abi,
             functionName: 'splitPosition',
             args: [D.usdcE, zeroHash, edgeData.conditionIdB, [1n, 2n], amount - balYesB],
           });
-          await publicClient.waitForTransactionReceipt({ hash: h });
+          await receipt(h, 'splitPosition (leg B)');
         }
       }
       if (!approved) {
-        const h = await wallet.writeContract({
-          account,
-          chain: polygonFork,
+        const h = await send(signer, {
           address: D.ctf,
-          abi: CTF_ABI,
+          abi: CTF_ABI as Abi,
           functionName: 'setApprovalForAll',
           args: [D.polyStripVault, true],
         });
-        await publicClient.waitForTransactionReceipt({ hash: h });
+        await receipt(h, 'CTF setApprovalForAll');
       }
 
-      const hash = await wallet.writeContract({
-        account,
-        chain: polygonFork,
+      const hash = await send(signer, {
         address: D.polyStripVault,
-        abi: VAULT_ABI,
+        abi: VAULT_ABI as Abi,
         functionName: 'strip',
         args: [edgeId, amount, minOut],
       });
@@ -549,51 +713,16 @@ export function createForkProtocol(): Protocol {
     },
 
     async unwind(edgeId, spreadAmount, minUsdcOut) {
-      const { account } = requireSigner();
+      if (IS_MAINNET) {
+        throw new Error(`The hosted app has no Solver key on ${CHAIN_LABEL}: use "Sign exit intent" and hand the JSON to the Solver CLI.`);
+      }
+      const { account } = await requireSigner();
       const nativeBefore = await publicClient.getBalance({ address: account.address });
-      const spreadToken = await publicClient.readContract({
-        address: D.polyStripVault,
-        abi: VAULT_ABI,
-        functionName: 'getSpreadToken',
-        args: [edgeId],
-      });
-      const [permitNonce, tokenName] = await Promise.all([
-        publicClient.readContract({ address: spreadToken, abi: ERC20_ABI, functionName: 'nonces', args: [account.address] }),
-        publicClient.readContract({ address: spreadToken, abi: ERC20_ABI, functionName: 'name' }),
-      ]);
-      const deadline = (await now()) + 3600n;
-      const intentNonce = BigInt(Date.now());
-
-      const intent = { trader: account.address, edgeId, spreadAmount, minUsdcOut, deadline, nonce: intentNonce };
-      const intentSig = await account.signTypedData({
-        domain: {
-          name: 'PolyStripUnwindRouter',
-          version: '1',
-          chainId: polygonFork.id,
-          verifyingContract: D.intentUnwindRouter,
-        },
-        types: UNWIND_INTENT_TYPES,
-        primaryType: 'UnwindIntent',
-        message: intent,
-      });
-
-      const permit = { owner: account.address, spender: D.intentUnwindRouter, value: spreadAmount, nonce: permitNonce, deadline };
-      const permitSig = await account.signTypedData({
-        domain: {
-          name: tokenName,
-          version: '1',
-          chainId: polygonFork.id,
-          verifyingContract: spreadToken,
-        },
-        types: PERMIT_TYPES,
-        primaryType: 'Permit',
-        message: permit,
-      });
-
+      const signed = await signUnwind(edgeId, spreadAmount, minUsdcOut);
       const res = await fetch('/api/demo/unwind', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ intent, intentSig, permit, permitSig }, (_, v) => (typeof v === 'bigint' ? v.toString() : v)),
+        body: JSON.stringify(signed),
       });
       const json = (await res.json()) as { txHash?: Hex; usdcOut?: string; error?: string };
       if (!res.ok || !json.txHash) throw new Error(json.error ?? 'Solver unwind failed');
@@ -603,8 +732,10 @@ export function createForkProtocol(): Protocol {
       return { tx, usdcOut: BigInt(json.usdcOut ?? '0'), nativeBefore, nativeAfter };
     },
 
+    signUnwind: (edgeId, spreadAmount, minUsdcOut) => signUnwind(edgeId, spreadAmount, minUsdcOut),
+
     async claimSpread(edgeId) {
-      const { wallet, account } = requireSigner();
+      const signer = await requireSigner();
       const spreadToken = await publicClient.readContract({
         address: D.polyStripVault,
         abi: VAULT_ABI,
@@ -615,14 +746,12 @@ export function createForkProtocol(): Protocol {
         address: spreadToken,
         abi: ERC20_ABI,
         functionName: 'balanceOf',
-        args: [account.address],
+        args: [signer.account.address],
       });
       if (bal === 0n) throw new Error('No pSpread balance to claim');
-      const hash = await wallet.writeContract({
-        account,
-        chain: polygonFork,
+      const hash = await send(signer, {
         address: D.polyStripVault,
-        abi: VAULT_ABI,
+        abi: VAULT_ABI as Abi,
         functionName: 'claimSpread',
         args: [edgeId, bal],
       });
@@ -632,58 +761,81 @@ export function createForkProtocol(): Protocol {
     },
 
     async swapSeniorToUsdc(amountUsdc) {
-      const res = await fetch('/api/demo/v4-swap', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ amountUsdc: amountUsdc.toString() }),
+      if (!IS_MAINNET) {
+        const res = await fetch('/api/demo/v4-swap', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ amountUsdc: amountUsdc.toString() }),
+        });
+        const json = (await res.json()) as { txs?: TxRef[]; error?: string };
+        if (!res.ok || !json.txs?.[0]) throw new Error(json.error ?? 'Uniswap v4 swap failed');
+        notify();
+        return json.txs[0];
+      }
+      // Mainnet: the trader's own sPolyUSDC, signed by the connected wallet (never a server key).
+      if (!D.v4SwapRouter || !D.utilizationFeeHook) throw new Error('v4SwapRouter / utilizationFeeHook missing from deployments.mainnet.json');
+      const signer = await requireSigner();
+      const owner = signer.account.address;
+      if (amountUsdc <= 0n) throw new Error('Swap amount must be greater than 0');
+      if (amountUsdc > MAINNET_V4_MAX_USDC) throw new Error('On Polygon Mainnet the v4 exit is capped at 1 sPolyUSDC per swap');
+      // Price limit 1% from par: a thin or skewed pool partially fills instead of dumping at any price.
+      const { shares, args } = v4ExitSwapArgs(D.sPolyUSDC, D.usdcE, D.utilizationFeeHook, amountUsdc, MAINNET_V4_PRICE_LIMIT_BPS);
+      const [bal, allowance] = await Promise.all([
+        publicClient.readContract({ address: D.sPolyUSDC, abi: ERC20_ABI, functionName: 'balanceOf', args: [owner] }),
+        publicClient.readContract({ address: D.sPolyUSDC, abi: ERC20_ABI, functionName: 'allowance', args: [owner, D.v4SwapRouter] }),
+      ]);
+      if (bal < shares) throw new Error('Not enough sPolyUSDC in the connected wallet for this swap');
+      if (allowance < shares) {
+        const approveHash = await send(signer, {
+          address: D.sPolyUSDC,
+          abi: ERC20_ABI as Abi,
+          functionName: 'approve',
+          args: [D.v4SwapRouter, shares],
+        });
+        await receipt(approveHash, 'sPolyUSDC approval');
+      }
+      const hash = await send(signer, {
+        address: D.v4SwapRouter,
+        abi: V4_SWAP_ROUTER_ABI as Abi,
+        functionName: 'swap',
+        args,
       });
-      const json = (await res.json()) as { txs?: TxRef[]; error?: string };
-      if (!res.ok || !json.txs?.[0]) throw new Error(json.error ?? 'Uniswap v4 swap failed');
+      const r = await wait(hash, 'v4 swap (sPolyUSDC → USDC.e)');
       notify();
-      return json.txs[0];
+      return r;
     },
 
     demo: {
-      carelessProposal: async () => {
-        const r = await demoApi.carelessProposal();
-        notify();
-        return r;
-      },
+      carelessProposal: () => (IS_MAINNET ? agentsCliOnly('Careless proposal (Discovery agent)') : demoCall(demoApi.carelessProposal)),
       hunterAudit: async (edgeId) => {
+        if (IS_MAINNET) agentsCliOnly('Hunter audit');
         const r = await demoApi.hunterAudit(edgeId);
         if (r.data?.witness) witnesses[edgeId] = r.data.witness as Witness;
         notify();
         return r;
       },
-      cleanEdge: async (pairId) => {
-        const r = await demoApi.cleanEdge(pairId);
-        notify();
-        return r;
-      },
-      resolve: async (edgeId, leg, payouts) => {
-        const r = await demoApi.resolve(edgeId, leg, payouts);
-        notify();
-        return r;
-      },
+      cleanEdge: (pairId) => (IS_MAINNET ? agentsCliOnly('Clean edge proposal + activation') : demoCall(() => demoApi.cleanEdge(pairId))),
+      resolve: (edgeId, leg, payouts) =>
+        IS_MAINNET ? forkOnly('Forced reportPayouts') : demoCall(() => demoApi.resolve(edgeId, leg, payouts)),
       settle: async (edgeId) => {
-        const r = await demoApi.settle(edgeId);
+        if (!IS_MAINNET) return demoCall(() => demoApi.settle(edgeId));
+        // settleEdge is permissionless: the connected wallet sends it once UMA has resolved both legs.
+        const hash = await send(await requireSigner(), {
+          address: D.polyStripVault,
+          abi: VAULT_ABI as Abi,
+          functionName: 'settleEdge',
+          args: [edgeId],
+        });
+        const tx = await wait(hash, 'settleEdge');
         notify();
-        return r;
+        return { mode: 'mainnet', txs: [tx] };
       },
-      crash: async (pct) => {
-        const r = await demoApi.crash(pct);
-        notify();
-        return r;
-      },
-      reset: async () => {
-        const r = await demoApi.reset();
-        notify();
-        return r;
-      },
+      crash: (pct) => (IS_MAINNET ? forkOnly('Flash crash') : demoCall(() => demoApi.crash(pct))),
+      reset: () => (IS_MAINNET ? forkOnly('Reset demo') : demoCall(demoApi.reset)),
     },
     subscribe(cb) {
       subs.add(cb);
-      const unwatch = publicClient.watchBlockNumber({ onBlockNumber: () => cb(), pollingInterval: 2_000 });
+      const unwatch = publicClient.watchBlockNumber({ onBlockNumber: () => cb(), pollingInterval: POLL_MS });
       return () => {
         subs.delete(cb);
         unwatch();
@@ -692,3 +844,6 @@ export function createForkProtocol(): Protocol {
   };
   return p;
 }
+
+/** @deprecated kept for older imports; the same implementation serves fork and mainnet. */
+export const createForkProtocol = createOnchainProtocol;

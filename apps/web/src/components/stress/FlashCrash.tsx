@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import type { Hex } from 'viem';
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from 'recharts';
-import fx from '@shared/fixtures/fork-quotes.json';
+import { fx } from '@/lib/fixtures';
 import { ONE, lendingModel } from '@shared/math';
 import { pairs, usd } from '@/lib/format';
 import { useAction, useP } from '@/hooks/useProtocol';

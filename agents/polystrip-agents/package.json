@@ -11,7 +11,15 @@
     "keeper": "tsx src/keeper.ts",
     "fork-resolve": "tsx src/fork-resolve.ts",
     "demo-strip": "tsx src/demo-strip.ts",
-    "eval": "tsx evals/run-eval.ts"
+    "eval": "tsx evals/run-eval.ts",
+    "discovery:mainnet": "CHAIN_ID=137 tsx src/discovery.ts",
+    "hunter:mainnet": "CHAIN_ID=137 tsx src/hunter.ts",
+    "solver:mainnet": "CHAIN_ID=137 tsx src/solver.ts",
+    "keeper:mainnet": "CHAIN_ID=137 tsx src/keeper.ts",
+    "demo-strip:mainnet": "CHAIN_ID=137 tsx src/demo-strip.ts",
+    "audit:live": "CHAIN_ID=137 tsx src/audit-live.ts",
+    "quotes:snapshot": "tsx src/snapshot-quotes.ts",
+    "real-wallet-strip": "MARKET_SET=live tsx src/real-wallet-strip.ts"
   },
   "dependencies": {
     "@polystrip/shared": "workspace:*",

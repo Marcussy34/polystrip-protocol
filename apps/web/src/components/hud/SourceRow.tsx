@@ -1,6 +1,7 @@
 import type { Source } from '@/lib/protocol';
+import { IS_MAINNET } from '@/lib/chain';
 
-const LABEL: Record<Source, string> = { onchain: 'Onchain read', fixture: 'Fork fixture', event: 'Contract event' };
+const LABEL: Record<Source, string> = { onchain: 'Onchain read', fixture: IS_MAINNET ? 'Snapshot fixture, not live' : 'Fork fixture', event: 'Contract event' };
 
 /** Value row with a source tooltip: Onchain read · Fork fixture · Contract event. */
 export function SourceRow({ label, value, source, hint, strong }: { label: string; value: React.ReactNode; source: Source; hint?: string; strong?: boolean }) {

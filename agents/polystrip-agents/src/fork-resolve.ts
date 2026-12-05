@@ -1,6 +1,6 @@
 import { encodeFunctionData, type Hex } from "viem";
 import { CTF_ABI, loadDeployments } from "@polystrip/shared";
-import { makePublicClient } from "./clients.js";
+import { IS_MAINNET, makePublicClient } from "./clients.js";
 
 /**
  * Fork Resolution Helper (Anvil-only):
@@ -19,8 +19,16 @@ async function main() {
     process.exit(1);
   }
 
-  const deployments = loadDeployments();
+  // Hard refuse on Polygon Mainnet: check the configured chain AND what the RPC actually reports.
+  if (IS_MAINNET || process.env.CHAIN_ID === "137") {
+    throw new Error("fork-resolve is Anvil-only and is refused on Polygon Mainnet (CHAIN_ID=137).");
+  }
   const client = makePublicClient();
+  const rpcChainId = await client.getChainId();
+  if (rpcChainId === 137) {
+    throw new Error("fork-resolve refused: RPC reports eth_chainId 137 (real Polygon Mainnet).");
+  }
+  const deployments = loadDeployments();
   const payouts = [BigInt(yesStr), BigInt(noStr)];
 
   await client.request({

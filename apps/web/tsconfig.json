@@ -16,8 +16,7 @@
     "plugins": [{ "name": "next" }],
     "paths": {
       "@/*": ["./src/*"],
-      "@shared/*": ["./src/lib/shared-draft/*"],
-      "@deployments": ["../../packages/shared/src/deployments.json"]
+      "@shared/*": ["./src/lib/shared-draft/*"]
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],

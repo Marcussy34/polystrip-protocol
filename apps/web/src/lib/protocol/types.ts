@@ -3,7 +3,8 @@ import type { Payouts, StripPreview } from '@shared/math';
 
 export type EdgeState = 'PROPOSED' | 'CHALLENGED' | 'ACTIVE' | 'REJECTED' | 'FROZEN' | 'SETTLED';
 export type Source = 'onchain' | 'fixture' | 'event';
-export type Mode = 'mock' | 'fork';
+/** 'fork' = Anvil 31337, 'mainnet' = live Polygon 137. */
+export type Mode = 'mock' | 'fork' | 'mainnet';
 
 export interface Leg {
   key: string;
@@ -120,11 +121,25 @@ export interface LendingState {
   collateralValue: bigint;
 }
 
+/** Live CTF / UmaCtfAdapter status for one leg (shown on /strip). */
+export interface LegStatus {
+  conditionId: Hex;
+  questionId?: Hex;
+  /** CTF.payoutDenominator(conditionId): 0 = unresolved. */
+  payoutDenominator: bigint;
+  /** Expected resolution time (unix seconds) from the registry edge (expectedEndA/B). */
+  expectedEnd?: number;
+  /** UmaCtfAdapter.questions(questionId).resolved / .paused, when the question is known. */
+  adapterResolved?: boolean;
+  adapterPaused?: boolean;
+}
+
 export interface LegResolution {
   A?: Payouts;
   B?: Payouts;
   settled: boolean;
   claimed?: bigint;
+  legs?: { A: LegStatus; B: LegStatus };
 }
 
 export interface UnwindResult {
@@ -132,6 +147,16 @@ export interface UnwindResult {
   usdcOut: bigint;
   nativeBefore: bigint;
   nativeAfter: bigint;
+}
+
+/** Trader-signed gasless exit (the hosted app holds no solver key on mainnet; see solverIntentJson). */
+export interface SignedUnwind {
+  intent: { trader: Address; edgeId: Hex; spreadAmount: string; minUsdcOut: string; deadline: string; nonce: string };
+  intentSig: Hex;
+  permit: { deadline: string };
+  permitSig: Hex;
+  chainId: number;
+  router: Address;
 }
 
 export interface HookStatus {
@@ -164,12 +189,15 @@ export interface Protocol {
   getLending(): Promise<LendingState>;
   getResolution(edgeId: Hex): Promise<LegResolution>;
   getHookStatus(): Promise<HookStatus>;
-  // trader writes (demo signer)
+  // trader writes (fork: demo signer; mainnet: connected wallet)
   strip(edgeId: Hex, amount: bigint, minOut: bigint): Promise<TxRef>;
+  /** Fork only: sign + have the server Solver fill. Throws on mainnet. */
   unwind(edgeId: Hex, spreadAmount: bigint, minUsdcOut: bigint): Promise<UnwindResult>;
+  /** Sign UnwindIntent + ERC20Permit in the wallet without submitting (mainnet: hand JSON to the Solver CLI). */
+  signUnwind(edgeId: Hex, spreadAmount: bigint, minUsdcOut: bigint): Promise<SignedUnwind>;
   claimSpread(edgeId: Hex): Promise<TxRef>;
   swapSeniorToUsdc(amountUsdc: bigint): Promise<TxRef>;
-  // server-side demo actions (/api/demo/*)
+  // demo actions: fork -> /api/demo/*; mainnet -> settle is wallet-signed, the rest are fork-only and throw
   demo: {
     carelessProposal(): Promise<DemoResponse>;
     hunterAudit(edgeId: Hex): Promise<DemoResponse>;

@@ -30,7 +30,7 @@ function Side({ name, leg, parts }: { name: 'A' | 'B'; leg: Leg; parts: DiffPart
       </p>
       <Details>
         <span className="flex items-center gap-2">question <CopyHex value={leg.questionId} /></span>
-        <span className="flex items-center gap-2">adapter <CopyHex value={leg.adapter} /></span>
+        <span className="flex items-center gap-2">adapter <CopyHex value={leg.adapter} link="address" /></span>
       </Details>
     </div>
   );

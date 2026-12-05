@@ -2,6 +2,7 @@
 .env
 .env.local
 .env.*.local
+.env.mainnet
 
 # Node / pnpm
 node_modules/
@@ -16,8 +17,14 @@ contracts/lib/
 contracts/out/
 contracts/cache/
 contracts/broadcast/
+contracts/dry-run/
 anvil-state.json
 .fork-snapshot-id
+# Live-market local demo (scripts/live-fork-start.sh / deploy-live-fork.sh): changes every run
+anvil-live-state.json
+.live-fork-block
+.live-fork-snapshot-id
+packages/shared/src/deployments.live-fork.json
 
 # OS / Editor
 .DS_Store

@@ -293,6 +293,20 @@ export function createMockProtocol(): Protocol {
       return { tx: ref(s, 'fillUnwind (sent by Solver)', hash), usdcOut: out, nativeBefore, nativeAfter: s.bal.native };
     },
 
+    async signUnwind(edgeId, spreadAmount, minUsdcOut) {
+      if (minUsdcOut <= 0n) throw new Error('Refusing to sign an unwind intent with minUsdcOut = 0');
+      await sleep(600);
+      const deadline = now() + 600n;
+      return {
+        intent: { trader: TRADER, edgeId, spreadAmount: raw(spreadAmount), minUsdcOut: raw(minUsdcOut), deadline: deadline.toString(), nonce: String(s.nonce) },
+        intentSig: `0x${'00'.repeat(65)}` as Hex,
+        permit: { deadline: deadline.toString() },
+        permitSig: `0x${'00'.repeat(65)}` as Hex,
+        chainId: polygonFork.id,
+        router: deployments.IntentUnwindRouter as Address,
+      };
+    },
+
     async claimSpread(edgeId) {
       await sleep(600);
       const c = s.claimPerPair[edgeId];
