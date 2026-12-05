@@ -36,6 +36,23 @@ pnpm --filter web check:literals  # acceptance grep: must print nothing
 | Pairs fixture (`src/lib/fixtures.ts`) | `shared-draft/fixtures/fork-quotes.json` | `shared-draft/fixtures/mainnet-quotes.json` (Dec 5 / 6 / 7, **placeholder snapshot prices**) + legs from `packages/shared/src/fixtures/mainnet-questions.json` |
 | `/stress` | Beat 3 harness | notice: Beat 3 runs on the labelled Anvil fork |
 
+## Live-market local demo (no real funds)
+
+`NEXT_PUBLIC_MARKET_SET=live` (only on `31337`) points the UI at the live Dec 5 / 6 / 7 Polymarket markets on a local Anvil fork of the latest Polygon block. The chain id stays `31337`, Anvil keys are used and no real funds move. Default `pinned` is the unchanged Dec 4 fork.
+
+```bash
+# Terminal 1 (repo root)
+./scripts/live-fork-start.sh
+# Terminal 2 (repo root)
+./scripts/deploy-live-fork.sh && ./scripts/demo-live-run.sh     # optional CLI run of the 9 steps
+# Terminal 3
+cd apps/web && NEXT_PUBLIC_MARKET_SET=live ./node_modules/.bin/next dev
+```
+
+- `@deployments` → `packages/shared/src/deployments.live-fork.json` (the build fails if it is missing or not `31337`). Server routes re-read it on every request.
+- Pairs: the mainnet list with the clean Dec 6 pair first (Dec 6 / Dec 5 / Dec 7), priced from the `mainnet-quotes.json` CLOB snapshot. The careless proposal is the Dec 7 ⇒ Dec 6 trap. Proposals use the real UMA expected-end times plus a 2-day dispute buffer, and forced resolve maps the live questionIds.
+- Reset demo reverts to `.live-fork-snapshot-id` (written by `deploy-live-fork.sh`). The banner reads "Local fork of Polygon Mainnet @ block N (live markets) · chain 31337 · no real funds".
+
 ## Current Layout
 
 ```text

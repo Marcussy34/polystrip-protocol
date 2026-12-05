@@ -182,6 +182,26 @@ In **Terminal 2** (after `deploy-fork.sh`):
 ```
 Executes all 9 onchain steps automatically: careless trap proposal → Hunter audit & `$5` slash → clean edge proposal & activation → trader CTF split & strip → gasless Solver unwind → fork resolve Leg A (`NO`) & Leg B (`YES`) → Keeper `settleEdge()` → Trader `claimSpread()`.
 
+### Live-market local demo (no real funds)
+
+Same 9-step story, but on the **real, unresolved Dec 5 / 6 / 7 Polymarket V1 ETH markets** (`packages/shared/src/fixtures/mainnet-questions.json`) instead of the Dec 4 pinned fork. All PolyStrip contracts are deployed to a local Anvil fork of the **latest** Polygon block. The chain id stays `31337`, so Anvil demo keys, `/api/demo/*`, forced resolution, Reset demo and `/stress` all keep working, and nothing signed locally can replay on Polygon (`137`). Nothing is ever sent to the real chain: the fork only reads remote state. Activation asks and Solver bids come from the live Polymarket CLOB, with `mainnet-quotes.json` as a fallback.
+
+```bash
+# Terminal 1: Anvil fork of the latest Polygon block (chain 31337, state in ./anvil-live-state.json)
+./scripts/live-fork-start.sh
+
+# Terminal 2: deploy (writes packages/shared/src/deployments.live-fork.json, gitignored), then run the demo
+./scripts/deploy-live-fork.sh
+./scripts/demo-live-run.sh                  # SCENARIO=in|below|above (default in), --real-wallet optional
+
+# Terminal 3: web UI against the live fork
+cd apps/web && NEXT_PUBLIC_MARKET_SET=live ./node_modules/.bin/next dev    # http://localhost:3000
+```
+
+- `demo-live-run.sh` runs the agents with `MARKET_SET=live` using the local `tsx` binary (not `pnpm --filter`). It covers the Dec 7 $1,500 ⇒ Dec 6 $1,400 `DATE_MISMATCH` trap slash, then activates the clean Dec 6 $1,500 ⇒ $1,400 edge at live asks. It strips 10 shares, has the Solver unwind 4 at live-bid fair value, resolves both legs on the fork, settles, and claims, then prints a summary with the live numbers. If the fork already has edges, it reverts to the post-deploy snapshot first.
+- `--real-wallet` also strips 5 shares from a **real Polymarket holder's wallet**. It impersonates the controlling EOA on the fork: Proxy Wallet via `ProxyWalletFactory.proxy`, or a 1-of-1 Safe via `execTransaction`. The step is skipped if no holder at the fork block has both legs.
+- To start fresh from a newer block: stop Anvil, then `rm anvil-live-state.json .live-fork-block` and re-run the three commands. Pinned mode (`fork-start.sh` / `deploy-fork.sh` / `demo-run.sh`, `deployments.json`) is unchanged: `MARKET_SET` defaults to `pinned`.
+
 ### Stage 2: Deploy Live to Polygon Mainnet (`Chain ID 137`, Phase 7)
 
 After all local tests and fork rehearsals pass green, Phase 7 in [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) promotes the exact same contracts to live Polygon Mainnet (`Chain ID 137`):

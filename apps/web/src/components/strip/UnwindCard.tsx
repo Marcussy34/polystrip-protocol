@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Check, Copy } from 'lucide-react';
-import { IS_MAINNET } from '@/lib/chain';
+import { IS_LIVE_MARKETS, IS_MAINNET } from '@/lib/chain';
 import { solverIntentJson } from '@/lib/solverIntent';
 import type { Hex } from 'viem';
 import { ONE, unwindQuote } from '@shared/math';
@@ -36,7 +36,9 @@ export function UnwindSection({
   const amount = spread === 0n ? 0n : parsed > 0n && parsed <= spread ? parsed : spread < cap ? spread : cap;
   // Fork: demo Solver pays the ask-based quote. Mainnet: the Solver pays bid-based fair value
   // (bids - taker fees - margin) and declines any minimum above it, so pre-fill 3% below that.
-  const quote = IS_MAINNET ? (bids ? solverFairPayout(amount, bids.bidYesB, bids.bidNoA) : 0n) : unwindQuote(amount, cost, solverFeeBps);
+  // Live-market fork: the demo Solver pays bid-based fair value too (snapshot bids), still via the demo signer.
+  const bidPriced = IS_MAINNET || (IS_LIVE_MARKETS && !!bids);
+  const quote = bidPriced ? (bids ? solverFairPayout(amount, bids.bidYesB, bids.bidNoA) : 0n) : unwindQuote(amount, cost, solverFeeBps);
   const suggestedMin = IS_MAINNET ? defaultMinOut(quote) : quote - quote / 200n;
   // Mainnet: editable. null = follow the suggestion as the amount changes.
   const [minRaw, setMinRaw] = useState<string | null>(null);

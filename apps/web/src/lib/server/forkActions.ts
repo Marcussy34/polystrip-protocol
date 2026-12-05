@@ -28,7 +28,8 @@ import {
   signFastChallengeRuling,
   type PolyStripDeployments,
 } from '@polystrip/shared';
-import fx from '@shared/fixtures/fork-quotes.json';
+import { fx } from '@/lib/fixtures';
+import { IS_LIVE_MARKETS } from '@/lib/marketSet';
 import { rpc } from './demo';
 import { V4_SWAP_ROUTER_ABI, v4ExitSwapArgs } from '@/lib/v4';
 import type { DemoResponse, TxRef } from '@/lib/protocol/types';
@@ -73,9 +74,28 @@ const MOCK_LENDING_ABI = parseAbi([
   'function liquidate(address borrower)',
 ]);
 
+/**
+ * Pinned fork: deployments.json. Live-market local fork (NEXT_PUBLIC_MARKET_SET=live): deployments.live-fork.json,
+ * re-read per request so a fresh ./scripts/deploy-live-fork.sh is picked up without restarting the server.
+ */
 export function loadLiveDeployments(): PolyStripDeployments {
-  const file = path.join(REPO_ROOT, 'packages/shared/src/deployments.json');
-  return JSON.parse(fs.readFileSync(file, 'utf8')) as PolyStripDeployments;
+  const file = path.join(REPO_ROOT, 'packages/shared/src', IS_LIVE_MARKETS ? 'deployments.live-fork.json' : 'deployments.json');
+  const d = JSON.parse(fs.readFileSync(file, 'utf8')) as PolyStripDeployments;
+  if (IS_LIVE_MARKETS && d.chainId === 137) throw new Error(`${file} has chainId 137; the live-market demo runs on the local fork only.`);
+  return d;
+}
+
+/** Live-market fork: real UMA expected-end times from mainnet-questions.json + the agents' 2-day dispute buffer. */
+const LIVE_DISPUTE_BUFFER = 172_800n;
+function expectedEnd(key: string): bigint {
+  const t = fx.questions[key]?.expectedEndUnix;
+  if (!t) throw new Error(`expectedEndUnix missing for market ${key}`);
+  return BigInt(t);
+}
+function isoEt(unix: number | undefined): string {
+  if (!unix) return '';
+  // Polymarket daily ETH markets resolve at 12:00 ET (17:00 UTC in December).
+  return new Date((unix - 5 * 3600) * 1000).toISOString().replace('.000Z', '-05:00');
 }
 
 function makeClients(pk?: Hex) {
@@ -95,8 +115,13 @@ export async function runCarelessProposal(): Promise<DemoResponse> {
   assertFork('careless proposal');
   const D = loadLiveDeployments();
   const { publicClient, wallet, account } = makeClients(DISCOVERY_PK);
-  const qA = fx.questions['eth-dec5-1800-trap'];
-  const qB = fx.questions['eth-dec4-1600'];
+  // Pinned: Dec 5 $1,800 => Dec 4 $1,600. Live: Dec 7 $1,500 => Dec 6 $1,400 (mainnet-questions.json trapPair).
+  const qA = IS_LIVE_MARKETS ? fx.questions[fx.careless.legA] : fx.questions['eth-dec5-1800-trap'];
+  const qB = IS_LIVE_MARKETS ? fx.questions[fx.careless.legB] : fx.questions['eth-dec4-1600'];
+  if (!qA || !qB) throw new Error('Careless pair legs missing from fixtures');
+  const ends: [bigint, bigint, bigint] = IS_LIVE_MARKETS
+    ? [expectedEnd(fx.careless.legA), expectedEnd(fx.careless.legB), LIVE_DISPUTE_BUFFER]
+    : [1796490000n, 1796403600n, 7200n];
 
   const approveHash = await wallet!.writeContract({
     account: account!,
@@ -115,7 +140,7 @@ export async function runCarelessProposal(): Promise<DemoResponse> {
     address: D.implicationRegistry,
     abi: REGISTRY_ABI,
     functionName: 'proposeEdge',
-    args: [qA.conditionId as Hex, qB.conditionId as Hex, 1796490000n, 1796403600n, 7200n, evidenceHash],
+    args: [qA.conditionId as Hex, qB.conditionId as Hex, ...ends, evidenceHash],
   });
   const tx = await waitTx(publicClient, proposeHash, 'proposeEdge (date trap)');
   const edgeId = await publicClient.readContract({
@@ -141,6 +166,7 @@ export async function runHunterAudit(edgeId: Hex): Promise<DemoResponse> {
   const qByCond = Object.fromEntries(
     Object.values(fx.questions).map((q) => [q.conditionId.toLowerCase(), q.questionId as Hex]),
   );
+  const questionByCond = Object.fromEntries(Object.values(fx.questions).map((q) => [q.conditionId.toLowerCase(), q]));
   const qIdA = qByCond[edge.conditionIdA.toLowerCase()];
   const qIdB = qByCond[edge.conditionIdB.toLowerCase()];
   if (!qIdA || !qIdB) throw new Error('Question IDs not found for edge legs');
@@ -218,12 +244,21 @@ export async function runHunterAudit(edgeId: Hex): Promise<DemoResponse> {
     schema: 'polystrip.witness.v1' as const,
     edgeId,
     trapClass: 'DATE_MISMATCH' as const,
-    legs: {
-      A: { questionId: qIdA, resolvesAt: '2026-12-05T12:00:00-05:00' },
-      B: { questionId: qIdB, resolvesAt: '2026-12-04T12:00:00-05:00' },
-    },
+    legs: IS_LIVE_MARKETS
+      ? {
+          A: { questionId: qIdA, resolvesAt: isoEt(questionByCond[edge.conditionIdA.toLowerCase()]?.expectedEndUnix) },
+          B: { questionId: qIdB, resolvesAt: isoEt(questionByCond[edge.conditionIdB.toLowerCase()]?.expectedEndUnix) },
+        }
+      : {
+          A: { questionId: qIdA, resolvesAt: '2026-12-05T12:00:00-05:00' },
+          B: { questionId: qIdB, resolvesAt: '2026-12-04T12:00:00-05:00' },
+        },
     counterexample: {
-      world: audit.reason ?? 'ETH closes $1,550 on Dec 4 (B=NO), then rallies to $1,850 on Dec 5 (A=YES).',
+      world:
+        audit.reason ??
+        (IS_LIVE_MARKETS
+          ? 'ETH closes $1,350 on Dec 6 (B=NO), then rallies to $1,550 on Dec 7 (A=YES).'
+          : 'ETH closes $1,550 on Dec 4 (B=NO), then rallies to $1,850 on Dec 5 (A=YES).'),
       A: 'YES' as const,
       B: 'NO' as const,
       implicationHolds: false,
@@ -239,8 +274,8 @@ export async function runCleanEdge(pairId?: string): Promise<DemoResponse> {
   const D = loadLiveDeployments();
   const { publicClient, wallet, account } = makeClients(DISCOVERY_PK);
   const pair = fx.pairs.find((p) => p.id === pairId) ?? fx.pairs[0];
-  const qA = (fx.questions as Record<string, { conditionId: string; questionId: string }>)[pair.legA];
-  const qB = (fx.questions as Record<string, { conditionId: string; questionId: string }>)[pair.legB];
+  const qA = fx.questions[pair.legA];
+  const qB = fx.questions[pair.legB];
   if (!qA || !qB) throw new Error(`Unknown pair ${pair.id}`);
 
   const edgeId = await publicClient.readContract({
@@ -279,7 +314,14 @@ export async function runCleanEdge(pairId?: string): Promise<DemoResponse> {
       address: D.implicationRegistry,
       abi: REGISTRY_ABI,
       functionName: 'proposeEdge',
-      args: [qA.conditionId as Hex, qB.conditionId as Hex, 1796403600n, 1796403600n, 7200n, evidenceHash],
+      args: [
+        qA.conditionId as Hex,
+        qB.conditionId as Hex,
+        ...((IS_LIVE_MARKETS
+          ? [expectedEnd(pair.legA), expectedEnd(pair.legB), LIVE_DISPUTE_BUFFER]
+          : [1796403600n, 1796403600n, 7200n]) as [bigint, bigint, bigint]),
+        evidenceHash,
+      ],
     });
     txs.push(await waitTx(publicClient, proposeHash, 'proposeEdge (clean)'));
   }

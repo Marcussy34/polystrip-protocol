@@ -12,6 +12,8 @@ export const MAINNET_CHAIN_ID = 137;
 export const CHAIN_ID = process.env.NEXT_PUBLIC_CHAIN_ID === '137' ? MAINNET_CHAIN_ID : FORK_CHAIN_ID;
 export const IS_MAINNET = CHAIN_ID === MAINNET_CHAIN_ID;
 export const MOCK_MODE = process.env.NEXT_PUBLIC_MOCK_MODE !== 'false';
+/** 31337 + NEXT_PUBLIC_MARKET_SET=live: live Dec 5/6/7 markets on a fork of the latest Polygon block. */
+export { IS_LIVE_MARKETS } from './marketSet';
 /**
  * Browser-visible RPC. On 137 it is REQUIRED (no fallback to viem's public Polygon RPC, whose range and
  * rate limits break chunked eth_getLogs); next.config.ts fails the build when it is missing. Use a

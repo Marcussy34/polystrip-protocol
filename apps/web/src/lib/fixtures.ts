@@ -5,12 +5,16 @@
  *            + asks and bids from agent B's packages/shared/src/fixtures/mainnet-quotes.json CLOB snapshot (keyed `legA=>legB`;
  *              the shared-draft placeholder prices are used only for a pair missing from that snapshot)
  *            + questions derived from packages/shared/src/fixtures/mainnet-questions.json
+ *   31337 + NEXT_PUBLIC_MARKET_SET=live -> the same mainnet pair list on the live-market local fork, reordered so the
+ *            clean Dec 6 pair is first (Dec 6 / Dec 5 / Dec 7), with forkBlock from deployments.live-fork.json
  */
 import forkFx from '@shared/fixtures/fork-quotes.json';
 import mainnetFx from '@shared/fixtures/mainnet-quotes.json';
 import mainnetQuestions from '@polystrip/shared/src/fixtures/mainnet-questions.json';
 import mainnetQuotes from '@polystrip/shared/src/fixtures/mainnet-quotes.json';
+import deployments from '@deployments';
 import { IS_MAINNET } from './chain';
+import { IS_LIVE_MARKETS } from './marketSet';
 
 export interface PairFixture {
   id: string;
@@ -86,4 +90,18 @@ function mainnetFixture(): QuoteFixture {
   };
 }
 
-export const fx: QuoteFixture = IS_MAINNET ? mainnetFixture() : forkFx;
+/** Live-market local fork: mainnet pairs, clean Dec 6 pair first (matches mainnet-questions.json cleanPair). */
+function liveForkFixture(): QuoteFixture {
+  const m = mainnetFixture();
+  const { legA, legB } = mainnetQuestions.cleanPair;
+  const isClean = (p: PairFixture) => p.legA === legA && p.legB === legB;
+  const pairs = [...m.pairs].sort((a, b) => Number(isClean(b)) - Number(isClean(a)));
+  return {
+    ...m,
+    pairs,
+    forkBlock: deployments.forkBlock,
+    snapshotLabel: `${m.snapshotLabel} · live markets on local fork @ block ${deployments.forkBlock?.toLocaleString('en-US') ?? '?'}`,
+  };
+}
+
+export const fx: QuoteFixture = IS_MAINNET ? mainnetFixture() : IS_LIVE_MARKETS ? liveForkFixture() : forkFx;

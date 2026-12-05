@@ -8,6 +8,9 @@ import type { NextConfig } from 'next';
  *   137             -> live Polygon Mainnet, @deployments -> packages/shared/src/deployments.mainnet.json
  *                      (override with DEPLOYMENTS_MAINNET_PATH, e.g. for a scratch dry-run build)
  *
+ * On 31337, NEXT_PUBLIC_MARKET_SET=live switches to the live-market local demo (no real funds):
+ *                      @deployments -> packages/shared/src/deployments.live-fork.json (scripts/deploy-live-fork.sh)
+ *
  * The alias keeps fork builds working when deployments.mainnet.json does not exist yet, and makes a
  * mainnet build fail loudly (instead of silently shipping fork addresses) when it is missing.
  */
@@ -17,9 +20,26 @@ if (CHAIN_ID !== 137 && CHAIN_ID !== 31337) {
   throw new Error(`NEXT_PUBLIC_CHAIN_ID must be 137 (Polygon Mainnet) or 31337 (Anvil fork), got ${process.env.NEXT_PUBLIC_CHAIN_ID}`);
 }
 
+const MARKET_SET = process.env.NEXT_PUBLIC_MARKET_SET ?? 'pinned';
+if (MARKET_SET !== 'pinned' && MARKET_SET !== 'live') {
+  throw new Error(`NEXT_PUBLIC_MARKET_SET must be 'pinned' or 'live', got ${JSON.stringify(MARKET_SET)}`);
+}
+const IS_LIVE_MARKETS = !IS_MAINNET && MARKET_SET === 'live';
+
 const SHARED_SRC = path.resolve(__dirname, '../../packages/shared/src');
 
+function liveForkDeploymentsFile(): string {
+  const file = path.join(SHARED_SRC, 'deployments.live-fork.json');
+  if (!fs.existsSync(file)) {
+    throw new Error(`NEXT_PUBLIC_MARKET_SET=live but ${file} does not exist. Run ./scripts/live-fork-start.sh, then ./scripts/deploy-live-fork.sh.`);
+  }
+  const d = JSON.parse(fs.readFileSync(file, 'utf8')) as { chainId?: number };
+  if (d.chainId !== 31337) throw new Error(`${file} has chainId ${d.chainId}, expected 31337 (local fork)`);
+  return file;
+}
+
 function deploymentsFile(): string {
+  if (IS_LIVE_MARKETS) return liveForkDeploymentsFile();
   if (!IS_MAINNET) return path.join(SHARED_SRC, 'deployments.json');
   const file = path.resolve(process.env.DEPLOYMENTS_MAINNET_PATH ?? path.join(SHARED_SRC, 'deployments.mainnet.json'));
   if (!fs.existsSync(file)) {
