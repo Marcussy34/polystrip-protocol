@@ -11,18 +11,18 @@ import { ErrorLine, HudCard, NeonButton, SourceRow, Ticker } from '@/components/
 const A: [number, number] = [1, 0];
 const B: [number, number] = [1, 1];
 
-function Bar({ label, value, max, color, sub }: { label: string; value: bigint; max: bigint; color: string; sub?: string }) {
+function Bar({ label, value, max, color, fill, sub }: { label: string; value: bigint; max: bigint; color: string; fill: string; sub?: string }) {
   const w = max === 0n ? 0 : Math.min(100, (Number(value < 0n ? -value : value) / Number(max)) * 100);
   return (
-    <div className="grid grid-cols-[170px_minmax(0,1fr)_96px] items-center gap-3">
-      <span className="text-[13px] text-dim">
+    <div className="grid grid-cols-[190px_minmax(0,1fr)_100px] items-center gap-3">
+      <span className="text-[15px] text-ink">
         {label}
-        {sub && <span className="block text-[11px]">{sub}</span>}
+        {sub && <span className="block text-[14px] text-dim">{sub}</span>}
       </span>
-      <div className="h-5 bg-white/[0.05]">
-        <div className="h-full transition-[width] duration-300" style={{ width: `${w}%`, background: `color-mix(in srgb, ${color} 60%, transparent)` }} />
+      <div className="h-8 overflow-hidden border border-ink bg-panel">
+        <div className="h-full origin-left transition-transform duration-[480ms] ease-[cubic-bezier(.77,0,.175,1)]" style={{ transform: `scaleX(${w / 100})`, background: fill }} />
       </div>
-      <span className="num text-right text-[14px] font-bold" style={{ color }}>{usd(value)}</span>
+      <span className="num text-right text-[15px] font-medium" style={{ color }}>{usd(value)}</span>
     </div>
   );
 }
@@ -47,11 +47,10 @@ export function AsymmetricSplit({ edgeId }: { edgeId: Hex }) {
 
   return (
     <HudCard
-      title="B · One market resolves 50/50"
+      title="[1,1] 50/50 split"
       meta="settle() waterfall"
       right={
         <NeonButton
-          accent="amber"
           variant="ghost"
           busy={force.isPending}
           disabled={!!res?.settled || force.blocked || n === 0n}
@@ -66,20 +65,20 @@ export function AsymmetricSplit({ edgeId }: { edgeId: Hex }) {
     >
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-2.5">
-          <div className="text-[12px] text-dim">Who absorbs the shortfall · for {pairs(n)}</div>
-          <Bar label="Owed to the vault" value={n} max={n} color="var(--color-cyan)" />
-          <Bar label="Actually paid out" sub="half of YES (B), none of NO (A)" value={w.realized} max={n} color="var(--color-emerald)" />
-          <Bar label="Junior tranche absorbs" sub="first loss" value={-w.juniorShortfall} max={n} color="var(--color-amber)" />
-          <Bar label="Senior tranche loses" value={0n} max={n} color="var(--color-emerald)" />
+          <div className="num text-[14px] text-dim">Who absorbs the shortfall · for {pairs(n)}</div>
+          <Bar label="Owed to the vault" value={n} max={n} color="var(--color-ink)" fill="var(--color-cyan)" />
+          <Bar label="Actually paid out" sub="half of YES (B), none of NO (A)" value={w.realized} max={n} color="var(--color-ink)" fill="var(--color-mint)" />
+          <Bar label="Junior tranche absorbs" sub="first loss" value={-w.juniorShortfall} max={n} color="var(--color-junior-ink)" fill="repeating-linear-gradient(135deg, rgba(11,31,26,.35) 0 2px, transparent 2px 9px), var(--color-junior)" />
+          <Bar label="Senior tranche loses" value={0n} max={n} color="var(--color-amber)" fill="var(--color-gold)" />
         </div>
         <div>
-          <div className="text-[12px] text-dim">Senior share price · per share</div>
-          <Ticker value={vault ? Number(vault.seniorSharePrice) / Number(ONE) : 1} format={(x) => `$${x.toFixed(4)}`} flash="emerald" className="text-[34px] font-bold text-emerald" />
+          <div className="text-[15px] text-dim">Senior share price · per share</div>
+          <Ticker value={vault ? Number(vault.seniorSharePrice) / Number(ONE) : 1} format={(x) => `$${x.toFixed(4)}`} flash="emerald" className="text-[32px] text-amber" />
           <div className="mt-1">
-            <SourceRow label="Junior share price · per share" value={<span className="num text-amber">{vault ? price(vault.juniorSharePrice) : '—'}</span>} source="onchain" />
-            <SourceRow label="Junior assets change" value={<span className="num">{jd === null ? '—' : usd(jd)}</span>} source="onchain" />
-            <SourceRow label="Senior assets change" value={<span className="num">{sd === null ? '—' : usd(sd)}</span>} source="onchain" />
-            <SourceRow label="Vault matches the math" value={<span className={`num ${ok ? 'text-emerald' : 'text-dim'}`}>{done ? (ok ? '✓ Confirmed' : '✕ Mismatch') : '—'}</span>} source="onchain" strong />
+            <SourceRow label="Junior share price · per share" value={<span className="num text-junior-ink">{vault ? price(vault.juniorSharePrice) : '--'}</span>} source="onchain" />
+            <SourceRow label="Junior assets change" value={<span className="num">{jd === null ? '--' : usd(jd)}</span>} source="onchain" />
+            <SourceRow label="Senior assets change" value={<span className="num">{sd === null ? '--' : usd(sd)}</span>} source="onchain" />
+            <SourceRow label="Vault matches the math" value={<span className={`num ${ok ? 'text-emerald' : done ? 'text-crimson' : 'text-dim'}`}>{done ? (ok ? '✓ Confirmed' : '✕ Mismatch') : '--'}</span>} source="onchain" strong />
           </div>
         </div>
       </div>
