@@ -4,10 +4,11 @@ This folder is a snapshot of the PolyStrip pitch deck built as a claude.ai Slide
 The live, editable deck is the artifact itself. These files are kept for history and review.
 
 - Artifact: https://claude.ai/artifact/RNP2Gq5MWuaryArATnkanZ
-- Snapshot of artifact version `1796465452-3614` (Dec 5, 2026)
+- Snapshot of artifact version `1796467341-b712` (Dec 5, 2026)
 - Theme: matches `apps/web/src/app/globals.css` ("paper ledger": Spectral, IBM Plex Sans, IBM Plex Mono, 87/13 floor-spread rule)
 - Positioning: a cash-stripping protocol for onchain prediction markets, with Polymarket as the first live integration.
 - Editable export for anyone without Claude: [`../polystrip-pitch.pptx`](../polystrip-pitch.pptx) (PowerPoint, Keynote or Google Slides). It uses IBM Plex fonts; install them or the app substitutes a similar face.
+- Note: the pptx was exported from version `1796465452-3614`, before the problem-slide reframe below. Re-export it from the artifact to match this snapshot.
 
 ## Files
 
@@ -21,9 +22,9 @@ The live, editable deck is the artifact itself. These files are kept for history
 
 1. `cover`: title, "Cash-stripping protocol for prediction market spreads." (0:00)
 2. `hook`: "Why is a guaranteed dollar frozen?" (0:08)
-3. `trap`: Problem 01, the capital trap (Polymarket ladder screenshot) (0:10)
-4. `fail`: Problem 02, why existing solutions fail (0:22)
-5. `english`: Problem 03, why smart contracts alone can't fix it (Polymarket Rules screenshot) (0:34)
+3. `trap`: Problem 01, the capital trap (Polymarket ladder screenshot, plus "1M+ implication pairs" scale band) (0:10)
+4. `fail`: Problem 02, why existing solutions fail (NegRisk, V2 Collateral Return, price-based loans) (0:24)
+5. `english`: Problem 03, why smart contracts alone can't fix it (Polymarket Rules screenshot, plus the 42.7% AI audit rate) (0:35)
 6. `solution`: IS A / WHERE / AND (0:46)
 7. `how`: architecture diagram (icons, contract and function names) (1:00)
 8. `roadmap`: "Polymarket first. Every onchain market next." with venue logos (1:08)
@@ -65,4 +66,9 @@ Every number in the deck traces to `PRD.md` Section 2 and Appendix A (Evidence L
 an onchain read of `UmaCtfAdapter.questions()` on Polygon, the PolyStrip fork tests, venue docs
 (Limitless and Seer both confirm the Gnosis Conditional Tokens Framework), or DefiLlama's
 Prediction Market category (Dec 5, 2026). Each slide's speaker notes list its sources.
+
+The problem slides also cite Shi and Zhai, arXiv:2610.23517 v4 (Table 4: 1,017,691 implication
+relations on Polymarket; Table 3: 42.7% of AI-proposed pairs confirmed by both auditor models),
+Polymarket's Collateral Return docs (it merges only YES and NO of the same market), and the
+published terms of Gondor and PredMart (price-based loans that liquidate on price moves).
 Prices in the screenshots will move: re-check before demo day.

@@ -5,26 +5,30 @@
 <div class="split">
 <div class="exists rise">
 <p class="kicker" style="padding-bottom:8px">What exists today</p>
-<div class="exists-row"><p class="exists-name">NegRisk netting <span class="num" style="font-size:24px;color:#55524c">[1][2]</span></p><p class="pill">One event only</p></div>
-<div class="exists-row"><p class="exists-name">Gondor lending <span class="num" style="font-size:24px;color:#55524c">[3]</span></p><p class="pill">2x max</p></div>
-<div class="exists-row"><p class="exists-name">Price-based loans <span class="num" style="font-size:24px;color:#55524c">[3]</span></p><p class="pill">Liquidate on wicks</p></div>
+<div class="exists-row"><div><p class="exists-name">NegRisk netting <span class="num" style="font-size:24px;color:#55524c">[1][2]</span></p><p style="font-size:24px;line-height:1.3;color:#55524c;margin:4px 0 0">Polymarket V1</p></div><p class="pill">One event only</p></div>
+<div class="exists-row"><div><p class="exists-name">Collateral Return <span class="num" style="font-size:24px;color:#55524c">[3]</span></p><p style="font-size:24px;line-height:1.3;color:#55524c;margin:4px 0 0">Polymarket V2 Combos</p></div><p class="pill">Same market only</p></div>
+<div class="exists-row"><div><p class="exists-name">Price-based loans <span class="num" style="font-size:24px;color:#55524c">[4][5]</span></p><p style="font-size:24px;line-height:1.3;color:#55524c;margin:4px 0 0">Gondor · PredMart</p></div><p class="pill">Liquidate on wicks</p></div>
 </div>
 <div class="say" style="width:auto;flex:1">
 <p class="say-line rise d1">Your <b class="emerald">$1.00</b> floor never breaks.</p>
 <p class="say-line rise d2">You still get <b class="crim">liquidated</b>.</p>
 </div>
 </div>
-<div style="position:absolute;left:128px;bottom:56px;width:1664px;display:flex;flex-direction:column;gap:4px;padding-top:12px;border-top:2px dashed rgba(11,31,26,0.3)">
+<div style="position:absolute;left:128px;bottom:48px;width:1664px;display:flex;flex-wrap:wrap;column-gap:40px;row-gap:4px;padding-top:12px;border-top:2px dashed rgba(11,31,26,0.3)">
 <p class="num" style="font-size:20px;line-height:26px;color:#55524c;margin:0">[1] github.com/Polymarket/neg-risk-ctf-adapter</p>
 <p class="num" style="font-size:20px;line-height:26px;color:#55524c;margin:0">[2] gamma-api.polymarket.com/events?slug=ethereum-above-on-december-6-2026</p>
-<p class="num" style="font-size:20px;line-height:26px;color:#55524c;margin:0">[3] x.com/gondorfi/status/1998754620416344483</p>
+<p class="num" style="font-size:20px;line-height:26px;color:#55524c;margin:0">[3] docs.polymarket.com/trading/combos/collateral-return</p>
+<p class="num" style="font-size:20px;line-height:26px;color:#55524c;margin:0">[4] x.com/gondorfi/status/1998754620416344483</p>
+<p class="num" style="font-size:20px;line-height:26px;color:#55524c;margin:0">[5] predmart.com/lending</p>
 </div>
-<aside>[0:22 to 0:34, 12 seconds]
-“NegRisk only covers admin-picked brackets inside one event. Price-based lending caps you around 2x and can liquidate you on a mid-week price wick, even though your $1.00 floor never broke.”
+<aside>[0:24 to 0:35, 11 seconds]
+“NegRisk only nets inside one event. Polymarket’s Collateral Return only merges YES and NO of the same market. And price-based loans liquidate you on a wick, even though your $1.00 floor never broke.”
 
 Evidence:
-- NegRisk: the ETH ladder has negRisk: false on Polymarket’s Gamma API, so NegRiskAdapter can’t net across its strikes. Only the separate bracket event (“Ethereum price on December 6?”) is NegRisk. Live Dec 5: ladder $182,509 traded vs brackets $32,756 (5.6x). Token Engineering Labs: NegRisk gives “roughly 9.5x capital efficiency versus fully separate positions”, inside one event.
+- NegRisk: the ETH ladder has negRisk: false on Polymarket’s Gamma API, so NegRiskAdapter can’t net across its strikes. Only the separate bracket event (“Ethereum price on December 6?”) is NegRisk. Live Dec 5: ladder $182,509 traded vs brackets $32,756 (5.6x). Token Engineering Labs: NegRisk gives “roughly 9.5x capital efficiency versus fully separate positions”, inside one event. Shi &amp; Zhai (arXiv:2610.23517, Table 4): NegRisk-style venue groups contain 0 implication relations.
+- Collateral Return (Polymarket V2 Combos), from Polymarket’s docs (docs.polymarket.com/trading/combos/collateral-return, read Dec 5, 2026): it “merges complementary exposure back into pUSD”, and the docs’ example merges Y(A) with N(A), the YES and NO of one market. It works only on Combo positions, and “EOA accounts are not supported”. It does nothing for YES(B) + NO(A) across two different markets. The page itself admits the problem: “pUSD may remain locked across related positions until every underlying market resolves.”
 - Gondor (gondor.fi, on Morpho), beta terms from its own posts (x.com/gondorfi/status/1998754620416344483): 50% LTV (2x), liquidation threshold 77% falling to 0% over the last 7 days, oracle “the minimum of the best bid and a TWAP”. July 2026: Gondor itself called isolated loans structurally flawed because of gap risk.
-CAUTION for Q&amp;A: Gondor’s public live status is NOT verified. Say “Gondor’s published beta terms”.
-Source ledger: PRD.md Section 2.2 and 2.3, Appendix A rows A12, A24, A25, A31.</aside>
+- PredMart, its published terms (predmart.com/lending, read Dec 5, 2026): max LTV 80%, liquidation threshold 85%, liquidation model “Full Seizure”, liquidator fee 5%. A price drop on the collateral can liquidate the whole position before resolution.
+CAUTION for Q&amp;A: Gondor’s public live status is NOT verified, and PredMart’s terms come only from its own site. Say “published terms”.
+Source ledger: PRD.md Section 2.2 and 2.3, Appendix A rows A12, A24, A25, A26, A31.</aside>
 </section>
