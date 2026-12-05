@@ -9,9 +9,13 @@ import { ErrorLine, HudCard, NeonButton } from '@/components/hud';
 import { FlashCrash } from '@/components/stress/FlashCrash';
 import { AsymmetricSplit } from '@/components/stress/AsymmetricSplit';
 import { IS_MAINNET } from '@/lib/chain';
+import { IS_LIVE_MARKETS } from '@/lib/marketSet';
 
-// Dedicated stress-test pair so /stress can be prepared independently of /strip's eth-1800-1600 flow.
-const STRESS_PAIR_ID = 'eth-1700-1600';
+// Dedicated stress-test pair so /stress can be prepared independently of /strip's clean-pair flow.
+// Pinned fork: eth-1700-1600 (Dec 4 ladder). Live-market fork: the Dec 7 ladder (fx.stress.pairId),
+// because /strip settles the Dec 6 pair and CTF payouts are immutable once resolved.
+const STRESS_PAIR_ID = IS_LIVE_MARKETS ? fx.stress.pairId : 'eth-1700-1600';
+const STRIP_LADDER = IS_LIVE_MARKETS ? 'Dec 6' : 'Dec 4';
 
 export default function StressPage() {
   return IS_MAINNET ? <MainnetNotice /> : <ForkStress />;
@@ -75,7 +79,7 @@ function ForkStress() {
           <div className="num mb-1.5 text-[14px] text-dim">Stress test · Anvil fork</div>
           <h1 className="font-[family-name:var(--font-hero)] text-[40px] font-normal leading-[1.05] tracking-[-0.8px] [text-wrap:balance]">Break the market. A stripped spread has nothing to liquidate.</h1>
           <p className="mt-3 text-[15px] leading-relaxed text-dim">
-            Uses dedicated pair <span className="num text-ink">{STRESS_PAIR_ID}</span>. If you already settled the Dec 4 ladder on <span className="num text-ink">/strip</span>, click <span className="num text-ink">Reset demo</span> in the top bar first (CTF payouts are immutable once resolved).
+            Uses dedicated pair <span className="num text-ink">{STRESS_PAIR_ID}</span>. If you already settled the {STRIP_LADDER} ladder on <span className="num text-ink">/strip</span>, click <span className="num text-ink">Reset demo</span> in the top bar first (CTF payouts are immutable once resolved).
           </p>
         </div>
         {(!edge || spread === 0n) && (

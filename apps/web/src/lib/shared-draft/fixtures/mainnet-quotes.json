@@ -52,7 +52,7 @@
     "quotePairId": "eth-dec6-1500-1400"
   },
   "stress": {
-    "pairId": "eth-dec6-1500-1400",
+    "pairId": "eth-dec7-1500-1400",
     "prewarmedPairs": 0,
     "lender": {
       "collateralUsd": 100,
