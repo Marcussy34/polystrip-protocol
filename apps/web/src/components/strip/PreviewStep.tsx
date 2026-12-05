@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import type { Hex } from 'viem';
-import { ONE, efficiency, netCost, settle, type StripPreview } from '@shared/math';
+import { ONE, netCost, settle, type StripPreview } from '@shared/math';
 import { pairs, parseShares, ratio, shares, usd } from '@/lib/format';
 import { useAction, useP } from '@/hooks/useProtocol';
 import type { Balances, Edge, Quote, Source } from '@/lib/protocol';
@@ -22,31 +22,32 @@ export function PreviewStep({ edge, quote, bal, state, onStripped }: { edge?: Ed
 
   return (
     <HudCard title={<StepTitle n={2} title="Preview and strip" state={state} />} meta="previewStrip()" disabled={state === 'locked'}>
-      <label className="mb-2 flex items-center gap-3">
-        <span className="text-[13px] text-dim">How many pairs?</span>
+      <label className="mb-3 flex flex-wrap items-center gap-3">
+        <span className="text-[16px] font-medium text-ink">How many pairs?</span>
         <input
-          type="number"
+          type="text"
+          inputMode="numeric"
           min={MIN}
           step={1}
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          className="num w-24 border border-white/15 bg-black/60 px-3 py-1.5 text-[15px] text-ink outline-none focus:border-cyan"
+          className="num h-11 w-28 rounded-md border border-ink bg-white px-3 text-[16px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-cyan"
         />
-        {!valid && <span className="text-[11px] text-amber">Minimum {MIN}</span>}
+        {!valid && <span className="text-[14px] text-crimson">Minimum {MIN}</span>}
       </label>
-      {pv && quote ? <Rows pv={pv} cost={cost} amount={amount} n={n} /> : <p className="py-2 text-[13px] text-dim">{edge ? `Enter at least ${MIN} pairs.` : 'This pair is not active yet.'}</p>}
-      <div className="mt-3 flex items-center gap-3">
+      {pv && quote ? <Rows pv={pv} cost={cost} amount={amount} n={n} /> : <p className="py-2 text-[16px] text-dim">{edge ? `Enter at least ${MIN} pairs.` : 'This pair is not active yet.'}</p>}
+      <div className="mt-4 flex flex-wrap items-center gap-3.5">
         <NeonButton busy={strip.isPending} disabled={!pv || !edge || edge.state !== 'ACTIVE' || strip.blocked} onClick={() => edge && pv && strip.run(edge.id, amount, pv.advance - pv.advance / 200n).then((r) => r && onStripped?.())}>
           Strip {n}
         </NeonButton>
-        <span className="text-[11px] text-dim">Reverts if you would get 0.5% less</span>
+        <span className="text-[14px] text-dim">Reverts if you would get 0.5% less</span>
       </div>
       {strip.data && <div className="mt-2"><TxCard tx={strip.data} /></div>}
       <ErrorLine error={strip.error} />
       {bal && edge && (
-        <div className="mt-4 border-t border-white/[0.06] pt-3">
-          <div className="mb-1 text-[12px] font-medium text-dim">Your balances</div>
-          <div className="num grid grid-cols-4 gap-2 text-[13px]">
+        <div className="mt-5 border-t border-dashed border-edge pt-4">
+          <div className="num mb-2 text-[14px] text-dim">Your balances</div>
+          <div className="num grid grid-cols-2 gap-3 text-[15px] sm:grid-cols-4">
             <Bal k="USDC.e" v={usd(bal.usdc)} />
             <Bal k="YES (B)" v={shares(bal.yesB[edge.id] ?? 0n)} />
             <Bal k="NO (A)" v={shares(bal.noA[edge.id] ?? 0n)} />
@@ -61,7 +62,7 @@ export function PreviewStep({ edge, quote, bal, state, onStripped }: { edge?: Ed
 function Bal({ k, v }: { k: string; v: string }) {
   return (
     <div>
-      <div className="font-[family-name:var(--font-display)] text-[11px] text-dim">{k}</div>
+      <div className="font-[family-name:var(--font-display)] text-[14px] text-dim">{k}</div>
       <div className="text-ink">{v}</div>
     </div>
   );
@@ -77,13 +78,12 @@ function Rows({ pv, cost, amount, n }: { pv: StripPreview & { source: Source }; 
   return (
     <div>
       <SourceRow label="Cost to buy both legs" hint={`for ${n}`} value={<span className="num">{usd(cost)}</span>} source="fixture" />
-      <SourceRow label="Cash the vault gives you now" hint={`for ${n}`} value={<span className="num text-emerald">{usd(pv.advance)}</span>} source={pv.source} strong />
-      <SourceRow label="Time discount + fee" hint={`for ${n}`} value={<span className="num">{usd(pv.discount + pv.fee)}</span>} source={pv.source} />
+      <SourceRow label="Cash the vault gives you now" hint={`for ${n}`} value={<span className="num text-amber">{usd(pv.advance)}</span>} source={pv.source} strong />
+      <SourceRow label="Time discount + fee" hint={`for ${n}`} value={<span className="num">−{usd(pv.discount + pv.fee)}</span>} source={pv.source} />
       <SourceRow label="Your money at risk" hint={`for ${n}`} value={<span className="num">{usd(atRisk)}</span>} source={pv.source} strong />
-      <SourceRow label="Capital efficiency" value={<span className="num font-bold text-cyan">{ratio(efficiency(cost, pv.advance))}</span>} source={pv.source} strong />
-      <SourceRow
+            <SourceRow
         label="Payout if the spread lands"
-        value={<span className="num">{usd(payout)} per pair <span className="text-dim">({ratio(Number(payout) / Number(riskPerPair))} your risk)</span></span>}
+        value={<span className="num">{usd(payout)} per pair <span className="text-dim">· {ratio(Number(payout) / Number(riskPerPair))} your risk</span></span>}
         source={pv.source}
       />
     </div>
