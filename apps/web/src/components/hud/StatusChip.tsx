@@ -1,5 +1,5 @@
 import { cn } from '@/lib/cn';
-import { accentVar, type Accent } from './HudCard';
+import type { Accent } from './HudCard';
 import type { EdgeState } from '@/lib/protocol';
 
 export const stateAccent: Record<EdgeState, Accent> = {
@@ -11,15 +11,25 @@ export const stateAccent: Record<EdgeState, Accent> = {
   SETTLED: 'cyan',
 };
 
-/** Pill with a pulsing 6px dot and a mono caps label. */
-export function StatusChip({ label, accent, pulse = true, className }: { label: string; accent: Accent; pulse?: boolean; className?: string }) {
+/** State is carried by shape, not just colour: filled dot, hollow ring, or cross. */
+function Mark({ accent }: { accent: Accent }) {
+  if (accent === 'crimson')
+    return (
+      <svg aria-hidden className="size-2.5 shrink-0" viewBox="0 0 10 10">
+        <path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="var(--color-crimson)" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+    );
+  if (accent === 'amber' || accent === 'violet') return <span aria-hidden className="size-[9px] shrink-0 rounded-full border-2 border-ink" />;
+  return <span aria-hidden className="size-[9px] shrink-0 rounded-full" style={{ background: accent === 'emerald' ? 'var(--color-emerald)' : 'var(--color-ink)' }} />;
+}
+
+export function StatusChip({ label, accent, className }: { label: string; accent: Accent; pulse?: boolean; className?: string }) {
+  // Sentence-case SHOUTED enum labels; leave already-cased labels alone.
+  const caps = label === label.toUpperCase() ? label.charAt(0) + label.slice(1).toLowerCase() : label;
   return (
-    <span
-      className={cn('num inline-flex items-center gap-1.5 rounded-full border px-2.5 py-[3px] text-[11px] font-medium uppercase tracking-[0.12em]', className)}
-      style={{ ['--accent' as string]: accentVar(accent), color: accentVar(accent), borderColor: `color-mix(in srgb, ${accentVar(accent)} 45%, transparent)`, background: `color-mix(in srgb, ${accentVar(accent)} 10%, transparent)` }}
-    >
-      <span className={cn('size-1.5 rounded-full', pulse && 'animate-pulse-dot')} style={{ background: accentVar(accent) }} />
-      {label}
+    <span className={cn('inline-flex items-center gap-2 whitespace-nowrap text-[14px] text-ink', className)}>
+      <Mark accent={accent} />
+      {caps}
     </span>
   );
 }

@@ -6,11 +6,11 @@ export function Stamp({ label, accent, size = 'md', className }: { label: string
   return (
     <span
       className={cn(
-        'num glow-text inline-block shrink-0 animate-stamp-in whitespace-nowrap border-2 font-bold uppercase',
-        size === 'sm' ? 'px-2 py-px text-[11px] tracking-[0.16em]' : 'px-3 py-1 text-lg tracking-[0.2em]',
+        'num inline-block shrink-0 animate-stamp-in whitespace-nowrap bg-raised font-medium uppercase',
+        size === 'sm' ? 'border-2 px-2 py-px text-[14px] tracking-[0.12em]' : 'border-[3px] px-3 py-1 text-[20px] tracking-[0.14em]',
         className,
       )}
-      style={{ ['--accent' as string]: accentVar(accent), color: accentVar(accent), borderColor: accentVar(accent), background: 'rgba(5,7,13,0.75)' }}
+      style={{ color: accentVar(accent), borderColor: accentVar(accent) }}
     >
       {label}
     </span>
