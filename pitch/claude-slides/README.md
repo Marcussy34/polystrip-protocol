@@ -4,11 +4,12 @@ This folder is a snapshot of the PolyStrip pitch deck built as a claude.ai Slide
 The live, editable deck is the artifact itself. These files are kept for history and review.
 
 - Artifact: https://claude.ai/artifact/RNP2Gq5MWuaryArATnkanZ
-- Snapshot of artifact version `1796490291-8b44` (Dec 6, 2026)
+- Snapshot of artifact version `1796493725-993f` (Dec 6, 2026)
+- Logo: the perforated-ticket mark from `apps/web/src/components/shell/TopNav.tsx`.
 - Theme: matches `apps/web/src/app/globals.css` ("paper ledger": Spectral, IBM Plex Sans, IBM Plex Mono, 87/13 floor-spread rule)
 - Positioning: a cash-stripping protocol for onchain prediction markets, with Polymarket as the first live integration.
 - Editable export for anyone without Claude: [`../polystrip-pitch.pptx`](../polystrip-pitch.pptx) (PowerPoint, Keynote or Google Slides). It uses IBM Plex fonts; install them or the app substitutes a similar face.
-- The pptx was exported from this same version (`1796490291-8b44`).
+- The pptx was exported from this same version (`1796493725-993f`).
 
 ## Files
 
@@ -21,7 +22,7 @@ The live, editable deck is the artifact itself. These files are kept for history
 ## Slide order (sub-3-minute pitch, then Q&A appendix)
 
 1. `cover`: title, "Cash-stripping protocol for prediction market spreads." (0:00)
-2. `hook`: "Why is a guaranteed dollar frozen?" (0:08)
+2. `hook`: $1.8B onchain 7-day volume, $110,000 locked vs $10,000 at risk, "Why is a guaranteed dollar frozen?" (0:08)
 3. `trap`: Problem 01, the capital trap (Polymarket ladder screenshot, plus "1M+ implication pairs" scale band) (0:10)
 4. `fail`: Problem 02, why existing solutions fail (NegRisk, V2 Collateral Return, price-based loans) (0:24)
 5. `english`: Problem 03, why smart contracts alone can't fix it (Polymarket Rules screenshot, plus the 42.7% AI audit rate) (0:35)
@@ -65,7 +66,8 @@ icon CDN). They name integration targets only: no partnership or affiliation is 
 Every number in the deck traces to `PRD.md` Section 2 and Appendix A (Evidence Ledger),
 an onchain read of `UmaCtfAdapter.questions()` on Polygon, the PolyStrip fork tests, venue docs
 (Limitless and Seer both confirm the Gnosis Conditional Tokens Framework), or DefiLlama's
-Prediction Market category (Dec 5, 2026). Each slide's speaker notes list its sources.
+Prediction Market category (Dec 5, 2026; the hook's $1.8B excludes Kalshi, which is off-chain).
+Each slide's speaker notes list its sources.
 
 The problem slides also cite Shi and Zhai, arXiv:2610.23517 v4 (Table 4: 1,017,691 implication
 relations on Polymarket; Table 3: 42.7% of AI-proposed pairs confirmed by both auditor models),
