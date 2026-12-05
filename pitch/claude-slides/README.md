@@ -4,11 +4,11 @@ This folder is a snapshot of the PolyStrip pitch deck built as a claude.ai Slide
 The live, editable deck is the artifact itself. These files are kept for history and review.
 
 - Artifact: https://claude.ai/artifact/RNP2Gq5MWuaryArATnkanZ
-- Snapshot of artifact version `1796467341-b712` (Dec 5, 2026)
+- Snapshot of artifact version `1796490291-8b44` (Dec 6, 2026)
 - Theme: matches `apps/web/src/app/globals.css` ("paper ledger": Spectral, IBM Plex Sans, IBM Plex Mono, 87/13 floor-spread rule)
 - Positioning: a cash-stripping protocol for onchain prediction markets, with Polymarket as the first live integration.
 - Editable export for anyone without Claude: [`../polystrip-pitch.pptx`](../polystrip-pitch.pptx) (PowerPoint, Keynote or Google Slides). It uses IBM Plex fonts; install them or the app substitutes a similar face.
-- The pptx was exported from this same version (`1796467341-b712`).
+- The pptx was exported from this same version (`1796490291-8b44`).
 
 ## Files
 

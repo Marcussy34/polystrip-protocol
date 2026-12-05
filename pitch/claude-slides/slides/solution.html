@@ -5,17 +5,19 @@
 <svg aria-label="PolyStrip logo" width="80" height="80" viewBox="0 0 30 30" style="width:152px;height:127px;flex:0 0 auto;box-sizing:border-box;transform:translate(12px, -5px)"><rect x="1" y="5" width="20" height="20" rx="2" fill="#0f3933"/><rect x="23" y="5" width="6" height="20" rx="1.5" fill="#97fce3" stroke="#0b1f1a"/><path d="M22 3v24" stroke="#0b1f1a" stroke-width="1.5" stroke-dasharray="2.5 2" fill="none"/></svg>
 <h2 style="margin:0;font-size:92px;transform:translate(-13px, 0)">PolyStrip</h2>
 </div>
-<p class="isa-k rise d1" style="font-weight:700">IS A</p>
-<p class="isa-t rise d1" style="color:#0f3933;font-size:60px;font-weight:700" data-fit="grow">Permissionless cash-stripping protocol for prediction markets</p>
-<p class="isa-k rise d2">WHERE</p>
-<p class="isa-t rise d2" style="color:#07734f;font-size:60px" data-fit="grow"><b>Adversarial AI agents audit the English rules and advance the guaranteed $1.00 floor upfront</b></p>
-<p class="isa-k rise d3">AND</p>
-<p class="isa-t rise d3" style="color:#7a5c2b;font-size:70px;font-weight:700" data-fit="grow">Traders unlock <span style="color:#b8281a">6x+</span> capital efficiency with <span style="color:#55524c">zero</span> price-based liquidation</p>
+<p data-fit="grow" style="flex:0 0 auto; margin:8px 0 0 0; font-family:'IBM Plex Mono', 'Courier New', monospace; font-size:30px; font-weight:700; line-height:1.4; letter-spacing:2.9px; text-align:center" class="isa-k rise d1">IS A</p>
+<p class="isa-t rise d1" data-fit="grow" style="font-size:60px;font-weight:700;color:#0b1f1a">Permissionless cash-stripping protocol for prediction markets</p>
+<p data-fit="grow" style="flex:0 0 auto; margin:8px 0 0 0; font-family:'IBM Plex Mono', 'Courier New', monospace; font-size:30px; font-weight:600; line-height:1.4; letter-spacing:2.9px; text-align:center" class="isa-k rise d2">WHERE</p>
+<p class="isa-t rise d2" data-fit="grow" style="font-size:60px;color:#ad0000"><b>AI agents audit the rules &amp; advance the guaranteed $1.00 floor upfront</b></p>
+<p data-fit="grow" style="flex:0 0 auto; margin:8px 0 0 0; font-family:'IBM Plex Mono', 'Courier New', monospace; font-size:30px; font-weight:600; line-height:1.4; letter-spacing:2.9px; text-align:center" class="isa-k rise d3">AND</p>
+<p data-fit="grow" class="isa-t rise d3" style="flex:0 0 auto;font-family:'IBM Plex Sans', Arial, sans-serif;font-size:70px;font-weight:700;line-height:1.25;text-align:center;color:#00ff22;translate:0 -1px;margin:0;width:1496px;box-sizing:border-box"><span style="color:#006015">Traders unlock up to &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;capital efficiency with 0 price-based liquidation</span></p>
 </div>
+<p id="91206b65" data-fit="grow" style="box-sizing:border-box;position:absolute;width:1400px;font-family:'IBM Plex Sans', Arial, sans-serif;font-weight:700;line-height:1.25;text-align:center;color:#00ff22;opacity:1;top:794px;left:313px;font-size:100px"><span style="color:#006015">22x</span></p>
 <aside>[0:46 to 1:00, 14 seconds]
-“PolyStrip is a permissionless cash-stripping protocol for prediction markets, where adversarial AI agents audit the English rules and advance the guaranteed $1.00 floor upfront, so traders unlock over 6x capital efficiency with zero price-based liquidation.”
+“PolyStrip is a permissionless cash-stripping protocol for prediction markets, where adversarial AI agents audit the English rules and advance the guaranteed $1.00 floor upfront, so traders unlock up to 22x capital efficiency with zero price-based liquidation.”
 
 Evidence for Q&amp;A:
-- 6x+: 6.2x on the live Dec 4 ETH ladder, $1,600 to $1,800 (2.8x to 22.1x by range, PRD Section 2.1). The Dec 6 pair on slide 3 is about 10x.
+- Up to 22x: 22.1x is the top of the live Dec 4 ETH ladder, on the $1,700 to $1,800 range (pair cost $1.044, net cost $0.047 after the $0.9967 advance; PRD Section 2.1). The same ladder ran 2.8x to 22.1x by range: 6.2x on $1,600 to $1,800, 2.8x on $1,500 to $1,700. The Dec 6 pair on slide 3 is about 10x.
+- Why the range matters: the pair costs about $1.00 plus the chance the range hits, so narrow or unlikely ranges get the highest multiple. Say “up to”, never “22x” alone, and let the demo UI show the live multiple of the pair actually stripped (PRD requirement: never hardcode a multiple).
 - Zero price-based liquidation: fork test test_FlashCrashZeroLiquidationVsMorpho2x passes. After a 45% price crash, a 2x price-based benchmark loan is liquidated and the PolyStrip position is untouched (the benchmark is a mock lender, not Gondor’s code).</aside>
 </section>
