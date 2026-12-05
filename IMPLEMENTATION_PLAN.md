@@ -1,13 +1,14 @@
-# PolyStrip Implementation Plan (Polygon Fork + Uniswap v4)
+# PolyStrip Implementation Plan (Local Polygon Fork Verification -> Live Polygon Mainnet + Uniswap v4)
 
-**Scope adjustment from [PRD.md](./PRD.md):**
-- **Fork-only (`anvil --chain-id 31337`, no Polygon Mainnet deploy):** Everything runs deterministically on a **pinned Polygon Mainnet Anvil Fork (`FORK_BLOCK = 98_393_649`, Chain ID `31337`)** interacting with real Polymarket V1 CTF (`0x4D97...`), real `UmaCtfAdapter` (`0x6507...`), real UMA `OptimisticOracleV3` (`0x5953...`), and real Uniswap v4 `PoolManager` (`0x6736...`). Using Chain ID `31337` prevents any EIP-712 signature from ever being valid on real Polygon Mainnet (`137`).
-- **PRD Alignment:** A scope note at the top of [PRD.md](./PRD.md) explicitly states that this plan supersedes PRD Sections 7 and 8.
-- **Uniswap v4 (`$3,000` Build with Uniswap) included right after core flow is green:** `UtilizationFeeHook.sol` + `sPolyUSDC / USDC.e` secondary exit pool + `HOOK-1` fork test + `FEEDBACK.md` + contract line pointers in `README.md`.
-- **Remaining window:** ~50 hours (deadline Mon Dec 7, 01:00 MYT / Sun Dec 6, 12:00 PM EST).
+**Two-stage execution plan aligned with [PRD.md](./PRD.md) and the ETHGlobal Finalist Workshop live-deployment requirement:**
+- **Stage 1: Local Polygon Fork Verification (`anvil --chain-id 31337`, Phases 1 to 6, COMPLETED):** Build and verify every smart contract, agent, UI flow, and Beat 3 counterfactual stress test deterministically on a pinned Polygon Mainnet Anvil Fork (`FORK_BLOCK = 98_393_649`, Chain ID `31337`) against real Polymarket V1 CTF (`0x4D97...`), `UmaCtfAdapter` (`0x6507...`), UMA `OptimisticOracleV3` (`0x5953...`), and Uniswap v4 `PoolManager` (`0x6736...`). Using Chain ID `31337` locally guarantees test signatures can never replay on real Polygon Mainnet (`137`).
+- **Stage 2: Live Polygon Mainnet Deployment (`Chain ID 137`, Phase 7, REQUIRED BEFORE FINAL SUBMISSION):** Once all local unit, fork, invariant, agent, and UI tests are green, deploy the exact same audited core contracts and Uniswap v4 `UtilizationFeeHook` pool live on **Polygon Mainnet (`Chain ID 137`)** against real unresolved Polymarket V1 daily ETH markets (Dec 5, Dec 6, and Dec 7 ladders), verify every contract on PolygonScan, host `apps/web` wired to Polygon Mainnet with wallet-connected signing, and run live Beats 1 and 2 onchain.
+- **What stays on the local fork:** Only Beat 3 counterfactual stress tests (45% flash-crash vs 2x lending liquidation and forced `[1, 1]` 50/50 UMA split) remain on the labeled Anvil fork because you cannot force an oracle split or market crash on live Mainnet.
+- **Uniswap v4 (`$3,000` Build with Uniswap):** Included in both local fork verification and the live Polygon Mainnet deployment (`UtilizationFeeHook.sol` + `sPolyUSDC / USDC.e` secondary exit pool + `HOOK-1` fork test + `FEEDBACK.md` + contract line pointers in `README.md`).
+- **Deadline:** Sun Dec 6, 12:00 PM EST / Mon Dec 7, 01:00 MYT (live finalist judging Mon Dec 7, 12:00 PM EST).
 - **ETHGlobal compliance:**
   - Keep `PRD.md` and `IMPLEMENTATION_PLAN.md` committed in the repo (required for spec-driven / AI-assisted workflows).
-  - Add an **AI Usage** section to `README.md`.
+  - Maintain an accurate **AI Usage** section in `README.md`.
   - Small, frequent commits at every sub-milestone (never one giant commit).
 
 ---
@@ -46,7 +47,7 @@ To fit comfortably inside the remaining ~49 hours with sleep and buffer, work ru
 ---
 
 ## Phase 1: Docs Alignment, Monorepo & Foundry Bootstrap (~1–2h)
-1. Update `README.md` (note fork-only demo mode + add **AI Usage** section placeholder) and commit `IMPLEMENTATION_PLAN.md`.
+1. Update `README.md` (document Stage 1 local fork verification + Stage 2 live Polygon Mainnet rollout + **AI Usage** section) and commit `IMPLEMENTATION_PLAN.md`.
 2. Initialize root workspace (`pnpm-workspace.yaml`, `package.json`, `.gitignore`, `.env.example` with `POLYGON_ARCHIVE_RPC`, `LLM_PROVIDER`/`LLM_API_KEY`, and Anvil demo keys).
 3. Scaffold `contracts/` with Foundry (`foundry.toml` with `solc = "0.8.26"`, `evm_version = "cancun"`, remappings):
    - Install `OpenZeppelin/openzeppelin-contracts@v5.7.0`
@@ -120,12 +121,34 @@ Next.js + Tailwind + `shadcn/ui` + `viem`/`wagmi` connected to **`"Polygon Fork 
 
 ---
 
-## Phase 6: Deliverables, `FEEDBACK.md`, Demo Recording & Submission (~4–6h)
+## Phase 6: Local Fork Verification, `FEEDBACK.md`, and Gas Snapshot (Completed)
 1. Write `FEEDBACK.md` in repo root documenting real Uniswap v4 developer feedback (`PoolManager`, `HookMiner` path in `v4-periphery`, 12-dec vs 6-dec `sqrtPriceX96`, `OVERRIDE_FEE_FLAG`).
-2. Update `README.md` with:
-   - Exact file/line pointers for `UtilizationFeeHook.sol` and pool deployment scripts (Uniswap requirement).
-   - `forge snapshot` gas table + `forge test` summary.
-   - Completed **AI Usage** section (ETHGlobal rule).
-   - Reproducible 1-command local demo instructions (`./scripts/fork-start.sh`).
-3. Record a 3-minute, 720p+ human-voiced video from the pre-warmed Anvil state dump: Hook → Beat 1 (Hunter Slashing) → Beat 2 (Strip + Gasless Unwind + Settlement + Uniswap v4 Dynamic-Fee Exit) → Beat 3 (Flash Crash + 50/50 Split).
-4. Submit on ETHGlobal + submit `https://developers.uniswap.org/hackathon-feedback`.
+2. Update `README.md` with exact file/line pointers for `UtilizationFeeHook.sol` and pool deployment scripts, `forge snapshot` gas table, `forge test` summary, AI Usage disclosure, and reproducible local fork verification steps (`./scripts/fork-start.sh`, `./scripts/deploy-fork.sh`, `./scripts/demo-run.sh`).
+
+---
+
+## Phase 7: Live Polygon Mainnet Deployment (`Chain ID 137`), Hosted App & Final Submission (Next)
+*(Executed only after all Phase 1 to 6 local unit, fork, invariant, agent, and frontend tests pass.)*
+
+1. **Mainnet Preflight & Live V1 Market Catalog (`PRD.md` Appendix B1b & B2):**
+   - Run preflight checks against a live Polygon Mainnet RPC (`chain-id == 137`, UMA `OOv3` min bond `500e6`, `ASSERT_TRUTH2 == true`, `UmaCtfAdapter.ctf()`, Uniswap v4 `PoolManager` bytecode).
+   - Add live unresolved Dec 5 / Dec 6 / Dec 7 V1 daily ETH market fixtures (verified unresolved onchain at block `98,499,420`: primary clean pair `ETH > $1,500 => ETH > $1,400 (Dec 6)`, finalist pair `ETH > $1,500 => ETH > $1,400 (Dec 7)`, and real Beat 1 `DATE_MISMATCH` trap `ETH > $1,500 (Dec 7) => ETH > $1,400 (Dec 6)`).
+   - Never use the Dec 4 fork fixture pair on Mainnet because Dec 4 is already resolved on Polygon Mainnet (`payoutDenominator == 1`).
+2. **Mainnet Deploy Script (`contracts/script/DeployMainnet.s.sol` + `scripts/deploy-mainnet.sh`):**
+   - Enforce `block.chainid == 137` and explicitly reject Anvil default private keys.
+   - Use fresh funded Polygon Mainnet EOAs (`POL` for gas + `$70` to `$100 USDC.e` total across deployer, agent, solver, and trader wallets).
+   - Deploy all core contracts with sandbox parameters (`$50 USDC.e` deposit cap, `$5` bond, 5-minute real onchain warmup), deploy `UtilizationFeeHook` via `HookMiner` on Polygon's live Uniswap v4 `PoolManager`, initialize and seed the `sPolyUSDC / USDC.e` pool, and omit `MockLendingVault` on Mainnet.
+   - Dry-run `DeployMainnet.s.sol` locally on a latest-block Anvil fork before broadcasting, then broadcast with `--verify` to PolygonScan and write `packages/shared/src/deployments.mainnet.json`.
+3. **Dual-Mode Agents (`agents/polystrip-agents`, Chain ID `137` & `31337`):**
+   - Support `CHAIN_ID=137` + `POLYGON_RPC_URL` with strict non-Anvil key checks.
+   - On Mainnet, wait for the real 5-minute onchain `warmupEnd` (never call `evm_increaseTime`), fetch live Polymarket Gamma quotes (with verified snapshot fallback), and block `fork-resolve.ts` (`anvil_impersonateAccount`) on Chain ID `137`.
+4. **Live Hosted Frontend (`apps/web` on Vercel, Chain ID `137`):**
+   - Switch chain config via `NEXT_PUBLIC_CHAIN_ID=137` and `NEXT_PUBLIC_RPC_URL`.
+   - **Security rule:** Never load any browser private key (`NEXT_PUBLIC_DEMO_TRADER_KEY`) on Chain ID `137`. Use connected browser wallets via `wagmi` for `strip()`, gasless EIP-712 `UnwindIntent` + `ERC20Permit` signing, and `claimSpread()`.
+   - Use chunked `eth_getLogs` starting from `deployBlock` so Polygon RPC block-range limits never break event reads.
+   - Show live `Polygon Mainnet (137)` status banner, clickable PolygonScan links on every tx hash and contract address, automatic `UmaCtfAdapter` resolution status on `/strip`, and clearly disable/label fork-only controls (`Reset demo`, forced `reportPayouts`, and Beat 3 `/stress` counterfactual harness) when on Mainnet.
+5. **Live Mainnet Evidence, Video & Submission:**
+   - Execute real Beat 1 (trap proposal + Hunter audit + `$5` slash), real Beat 2 (clean Dec 6 V1 pair warmup + activation + real Polymarket CTF `splitPosition` + `strip()` + gasless Solver `fillUnwind()` + live Uniswap v4 `sPolyUSDC -> USDC.e` swap), and real `settleEdge()` + `claimSpread()` once Polymarket's `UmaCtfAdapter` resolves.
+   - Record all verified PolygonScan contract addresses, live tx hashes, and the hosted web URL in `README.md`.
+   - Record a 3-minute, 720p+ human-voiced demo video showing live Polygon Mainnet Beats 1 and 2 (with PolygonScan proof) plus the clearly labeled Anvil fork Beat 3 stress test.
+   - Submit on ETHGlobal and submit `FEEDBACK.md` at `https://developers.uniswap.org/hackathon-feedback`.

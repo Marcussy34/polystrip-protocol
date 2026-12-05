@@ -1,48 +1,52 @@
-# apps/web — PolyStrip frontend
+# apps/web: PolyStrip Frontend
 
-Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · viem + wagmi + TanStack Query · recharts (crash chart only).
+Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS v4, viem + wagmi + TanStack Query, and recharts (crash chart). Uses the paper-ledger visual theme (Spectral + IBM Plex fonts) shipped in PR #1 (`feat/ledger-ui`).
 
 ```bash
 cp .env.example .env.local
-pnpm --filter web dev        # http://localhost:3000 → /audit
+pnpm --filter web dev             # http://localhost:3000
 pnpm --filter web build
-pnpm --filter web test       # shared math (draft) unit tests
-pnpm --filter web check:literals   # acceptance grep — must print nothing
+pnpm --filter web test            # shared math unit tests
+pnpm --filter web check:literals  # acceptance grep: must print nothing
 ```
 
-## Layout
+## Two-Stage Target Topology
 
-```
+1. **Stage 1 (Current Local Setup: Polygon Mainnet Anvil Fork, `Chain ID 31337`):**
+   - Connects to `http://127.0.0.1:8545` (`NEXT_PUBLIC_MOCK_MODE=false`) for fast local E2E testing and Beat 3 counterfactual stress tests (`/stress`).
+   - Uses `NEXT_PUBLIC_DEMO_TRADER_KEY` strictly on Chain ID `31337` (Anvil-only account, meaningless on real Polygon).
+2. **Stage 2 (Phase 7 Live Deployment: Polygon Mainnet, `Chain ID 137`):**
+   - Deployed live (e.g., Vercel) pointing at Polygon Mainnet (`NEXT_PUBLIC_CHAIN_ID=137`) and verified contracts against real Polymarket V1 CTF (`0x4D97...`), `UmaCtfAdapter` (`0x6507...`), and Uniswap v4 `PoolManager` (`0x6736...`).
+   - **Wallet security on Mainnet:** Never set or read `NEXT_PUBLIC_DEMO_TRADER_KEY` on Chain ID `137`. Trader actions (`strip`, gasless EIP-712 `UnwindIntent` + `ERC20Permit` signing, and `claimSpread`) must sign through a connected browser wallet via `wagmi`.
+   - **Mainnet UI requirements:** Chunked `eth_getLogs` from `deployBlock` (for Polygon RPC block-range limits), clickable PolygonScan links on every tx hash and contract address, live `UmaCtfAdapter` resolution status on `/strip`, and gating fork-only actions (`Reset demo`, forced `reportPayouts`, and Beat 3 `/stress` counterfactual harness) to Chain ID `31337`.
+
+## Current Layout
+
+```text
 src/
   app/
-    layout.tsx               GradientASCII mounted once (fixed, -z-10) + SimBanner + TopNav
-    audit/  strip/  stress/  agents/      the four tabs (Priorities 1–4)
-    api/demo/*/route.ts      careless-proposal · hunter-audit · clean-edge · resolve · settle · crash · reset (Node runtime)
+    layout.tsx                SimBanner + TopNav + paper-ledger theme shell
+    page.tsx                  Markets & Agent Economy Command Center (/)
+    audit/page.tsx            Beat 1: Warmup Audit, Rule Diff, Witness & Hunter Slashing (/audit)
+    strip/page.tsx            Beat 2: Strip, Gasless Unwind, Settlement & Uniswap v4 Exit (/strip)
+    stress/page.tsx           Beat 3: Counterfactual 45% Flash Crash & 50/50 Split (/stress, fork-only)
+    api/demo/*/route.ts       Server-side agent, solver, v4 swap, and fork-only demo handlers (Node runtime)
   components/
-    bg/GradientASCII.tsx     ReactBits registry file, unchanged (GradientASCII-TS-TW.json)
-    bg/Background.tsx        ?bg=static → /bg-static.png · ?bg=off → plain #05070d
-    hud/                     HudCard · Ticker · StatusChip · TerminalLog · Stamp · SourceRow · NeonButton · TxCard
-    shell/                   SimBanner (persistent) · TopNav (tabs, TVL/util pills, Reset demo, wallet + wrong-network guard)
-    audit/ strip/ stress/    tab components
-  hooks/useProtocol.ts       useP (reads) · useAction (writes, blocked by guard) · useChainNow
+    hud/                      HudCard, Ticker, StatusChip, TerminalLog, Stamp, SourceRow, NeonButton, TxCard
+    shell/                    SimBanner, TopNav (tabs, TVL, Reset demo)
+    markets/                  PairCard, AgentFeed
+    audit/ strip/ stress/     Tab feature components (including strip/V4ExitCard.tsx)
+  hooks/useProtocol.ts        useP (reads), useAction (writes + network guard), useChainNow
   lib/
-    protocol.ts              getProtocol() → mockProtocol | forkProtocol (NEXT_PUBLIC_MOCK_MODE)
+    protocol.ts               getProtocol() -> mockProtocol | forkProtocol (NEXT_PUBLIC_MOCK_MODE)
     protocol/{types,mock,fork,demoClient}.ts
-    chain.ts                 "Polygon Fork (Local)" chain 31337, wagmi config, demo signer
-    server/demo.ts           server-only: mock delay, CLI runner, Anvil RPC
-    shared-draft/            DRAFTS for packages/shared (see below)
+    chain.ts                  viem + wagmi chain config
+    server/{demo,forkActions}.ts
+    shared-draft/             math.ts, math.test.ts, fixtures/fork-quotes.json
 ```
 
-## Hand-overs / open TODOs
+## Rules Enforced in Code
 
-- **Shared math + fixtures** live in `src/lib/shared-draft/` (`math.ts`, `math.test.ts`, `fixtures/fork-quotes.json`, `deployments.json`) because `packages/shared` had not landed. Hand these to the agents/shared owner, then point the `@shared/*` alias (tsconfig + vitest) at `../../packages/shared/src/*` and delete the draft folder. The tests still need PRD Appendix C Tables C1/C2 rows.
-- **ABIs**: `shared-draft/abi/placeholders.ts` holds the §4.4 placeholder names only. Every call site is marked `TODO(abi)` — grep for it once `packages/shared/src/abi/` is committed.
-- **Agent CLIs**: route handlers call `pnpm --filter <agent> start -- … --json` and expect the last stdout line to be `{"txs":[…],"data":{…}}`. Names/flags are marked `TODO(agents)`.
-- **`public/bg-static.png`** must be captured once from the live background at 1440×900 (not committed here).
-- **Priority 5** (Uniswap v4 exit panel) is below the cut line and not built. The Strip tab's right column is where it goes.
-
-## Rules enforced in code
-
-- Only `NEXT_PUBLIC_DEMO_TRADER_KEY` (Anvil account) is read client-side; ESLint `no-restricted-syntax` blocks other key env reads outside `app/api` and `lib/server`.
-- Mock mode shows `MOCK DATA — NOT ONCHAIN` in the banner and prefixes every fake hash with `mock:`.
-- No result constant in components: advance, efficiency, payout, gas and waterfall values all come from `@shared/math` or chain/event reads.
+- ESLint `no-restricted-syntax` blocks reading agent/signer secret env vars outside `src/app/api/` and `src/lib/server/`.
+- Mock mode (`NEXT_PUBLIC_MOCK_MODE=true`) visibly labels data as `Mock data, not onchain` and prefixes every fake hash with `mock:`.
+- No hardcoded result constants in components: advance, efficiency, payout multiple, gas, and waterfall values all come from `@shared/math` or onchain reads/events (`pnpm --filter web check:literals`).

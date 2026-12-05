@@ -1,6 +1,10 @@
 # PolyStrip: Product Requirements Document (PRD)
 
-> **Scope Note (Dec 4, 2026):** For the ETHGlobal Agentic Markets submission, the team pivoted to a **fork-only execution** (`anvil --chain-id 31337` pinned to Polygon Mainnet block `98,393,649`, interacting with real Polymarket V1 CTF, `UmaCtfAdapter`, UMA `OptimisticOracleV3`, and Uniswap v4 `PoolManager`) and promoted the Uniswap v4 `UtilizationFeeHook` + `sPolyUSDC / USDC.e` pool into the submission plan. **[IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) supersedes Sections 7 and 8** of this PRD for demo topology, chain ID, and schedule.
+> **Scope Note (Dec 5, 2026):** PolyStrip follows a two-stage rollout for the ETHGlobal Agentic Markets submission and finalist workshop:
+> 1. **Local Verification & Stress Harness (Polygon Mainnet Anvil Fork, `Chain ID 31337`):** All contracts, agents, UI flows, and Beat 3 counterfactual stress tests (45% flash crash and forced `[1, 1]` 50/50 split) are built and verified locally on a pinned Polygon Mainnet fork (`block 98,393,649`) first.
+> 2. **Live Production Deployment (Polygon Mainnet, `Chain ID 137`):** Once local verification passes, the protocol deploys live to Polygon Mainnet (`Chain ID 137`) with verified PolygonScan contracts, a hosted web frontend, and real agent transactions against live unresolved Polymarket V1 CTF (`0x4D97...`), `UmaCtfAdapter` (`0x6507...`), UMA `OptimisticOracleV3` (`0x5953...`), `USDC.e` (`0x2791...`), and Uniswap v4 `PoolManager` (`0x6736...`).
+>
+> The Uniswap v4 `UtilizationFeeHook` and standalone `sPolyUSDC / USDC.e` secondary exit pool are promoted into the core deployment (not stretch-only). **[IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md)** tracks the completed local fork build (Phases 1 to 6) and the live Polygon Mainnet deployment checklist (Phase 7).
 
 - **Target Event:** ETHGlobal Agentic Markets (async online hackathon; hacking runs Thu Dec 3, 12:00 pm EST to Sun Dec 6, 12:00 pm EST, a 72-hour build; live finalist judging Mon Dec 7; closing Dec 10, 2026)
 - **Primary Objective:** ETHGlobal Top 10 Finalist (pure engineering depth, novel mechanism, verifiable live Polygon Mainnet PolygonScan transactions; zero forced sponsor bloat)
@@ -947,6 +951,20 @@ Every outside fact this PRD relies on, with how it was checked. "Onchain" means 
 | Rejected `version: "v2"` market | Ethereum above 1,550 on December 3, 7AM ET? | `0x019e64dcc06c8600f791f0420cb628ef36000000000000000000000000000000` | none (Gamma returns `null`) |
 
 All four V1 markets use adapter `0x65070BE91477460D8A7AeEb94ef92fe056C2f2A7`. Position ids are derived onchain: `getPositionId(USDC.e, getCollectionId(0x0, conditionId, indexSet))` with index set `1` for `YES` and `2` for `NO`.
+
+### B1b. Live Unresolved Polygon Mainnet V1 Markets (Verified Onchain at Block `98,499,420`, Dec 5, 2026)
+Because the Dec 4 ladder resolved onchain (`payoutDenominator == 1`), live Polygon Mainnet (`Chain ID 137`) deployments use the active unresolved Dec 5, Dec 6, and Dec 7 V1 daily ETH ladders on the same `UmaCtfAdapter` (`0x65070BE91477460D8A7AeEb94ef92fe056C2f2A7`, `USDC.e` collateral, `outcomeSlotCount == 2`, `payoutDenominator == 0`):
+
+| Use | Market | `conditionId` | `questionID` | Close (UTC) |
+| --- | --- | --- | --- | --- |
+| Live Dec 6 Leg `B` (lower strike) | Above `$1,400` on December 6 | `0x1f2a67436ea46430faa92161495a9e35237c6b736e9dfbae41b23aa2827d1b5a` | `0xee5050c62e868f0ba440e1b596bad35df134b1fe91246853416c89db57cf4728` | `2026-12-06T17:00:00Z` |
+| Live Dec 6 Leg `A` (higher strike) | Above `$1,500` on December 6 | `0xdd245aa5fdf37ca5de103efa5b957a4b4219114f1c6f96f8365d1791c3521dd5` | `0xc2dc1033541479c09e4f84f61bcb0d94eac19dc6c0a7fd76a4429b507d461484` | `2026-12-06T17:00:00Z` |
+| Live Dec 6 upper strike | Above `$1,600` on December 6 | `0x645a1eb66f092d84ca68f136686be18e97cd939ca8b21ef83c6a0fc6fd4d6f86` | `0x83d583ef529190f205e338186117177581d5334b64b1f016b5132b798c814f9d` | `2026-12-06T17:00:00Z` |
+| Live Beat 1 `DATE_MISMATCH` trap leg | Above `$1,500` on December 7 (paired with Dec 6 `$1,400`) | `0xea7d542c52fc0bce61136ff70c27939d7b8b501d02e9d32a3c2b21c75e53dd42` | `0xc8598cb04001ccddc987e4f24683762e34907a90657b98a4050f2d37e01057a9` | `2026-12-07T17:00:00Z` |
+| Live Dec 7 Leg `B` (finalist demo) | Above `$1,400` on December 7 | `0xce98e0a586b5cd136db7f89e84fcb0b952d9ea266b058d7c856d6bdb5c95e0b1` | `0x5d10218be70f7d7202415ba2709d6a4b5555cd26d0cae057c57d828f01346d49` | `2026-12-07T17:00:00Z` |
+| Live Dec 7 upper strike | Above `$1,600` on December 7 | `0x6a90c881a5b260dff1c813cbd1880c63e7f87e7c65bfecd591ba5dee5bbaa842` | `0x5ca983bdbc26adf0627f6b0f121628d1608494558b4a47eedca3cd9b0e9d0cd1` | `2026-12-07T17:00:00Z` |
+| Live Dec 5 early-settlement Leg `B` | Above `$1,400` on December 5 | `0x0f27f35043317a32f7f19f719b348bd07abc9143bfbaf45434e4bc5c9aba0083` | `0x90b28c2a1dd00604b51f6176517c001219847af8e5d2ea95fc6f577ac16d6a89` | `2026-12-05T17:00:00Z` |
+| Live Dec 5 early-settlement Leg `A` | Above `$1,500` on December 5 | `0x6e4c5f927f0b75d771cb7249c3703066811015a2b62eb57439686f31176684f8` | `0x56191a4260b003bb1d23ed94f3dd8247661653a86858058a3f7f695c68fca56c` | `2026-12-05T17:00:00Z` |
 
 ### B2. Preflight Commands
 Run these at M1 and again right before the Mainnet deploy. Each line shows the value read at M1. A different value means a dependency changed and the PRD needs a second look.

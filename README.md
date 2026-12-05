@@ -31,7 +31,7 @@ Today, that guaranteed `$1.00` sits locked inside Polymarket's CTF contract unti
 
 ```mermaid
 flowchart LR
-  subgraph PM["Real Polygon Mainnet Contracts (Forked @ Block 98,393,649)"]
+  subgraph PM["Real Polygon Mainnet Contracts (Chain ID 137 · Tested Locally on Fork)"]
     CTF["Gnosis CTF\n0x4D97...6045"]
     UMA["UmaCtfAdapter\n0x6507...2A7"]
     OOV3["UMA OOv3\n0x5953...AD3D"]
@@ -55,7 +55,7 @@ flowchart LR
     KEEP["Settlement Keeper"]
   end
 
-  WEB["Next.js Neon Terminal\n(apps/web)"]
+  WEB["Next.js Paper-Ledger UI\n(apps/web)"]
 
   DISC -->|"proposeEdge / activateEdge"| REG
   HUNT -->|"read ancillaryData"| UMA
@@ -123,9 +123,16 @@ polystrip-protocol/
 
 ---
 
-## 4. How to Run the Local Polygon Fork
+## 4. Two-Stage Rollout: Local Verification First, Then Live Polygon Mainnet (`Chain ID 137`)
 
-### Prerequisites
+PolyStrip is engineered to run **live on Polygon Mainnet (`Chain ID 137`) directly against real Polymarket V1 CTF contracts (`0x4D97...`), `UmaCtfAdapter` (`0x6507...`), `USDC.e` (`0x2791...`), UMA `OOv3` (`0x5953...`), and Uniswap v4 `PoolManager` (`0x6736...`)**. We verify every contract, agent, and UI flow locally on a Polygon Mainnet fork (`Chain ID 31337`) first, then broadcast the verified sandbox deployment (`$50 USDC.e` deposit cap, `$5` bonds) to Polygon Mainnet for submission and live finalist judging.
+
+- **Beats 1 and 2 (Live Polygon Mainnet, `Chain ID 137`):** Real unresolved V1 daily ETH markets (Dec 5, Dec 6, and Dec 7 ladders), live Hunter rule auditing and bond slashing, real Polymarket CTF `splitPosition` and `strip()`, gasless EIP-712 `IntentUnwind`, live Uniswap v4 `sPolyUSDC / USDC.e` exit swaps, and real `UmaCtfAdapter` resolution + `settleEdge()`.
+- **Beat 3 (Labeled Anvil Polygon Fork, `Chain ID 31337`):** Counterfactual 45% flash crash vs 2x lending liquidation and forced `[1, 1]` 50/50 split waterfall, which cannot be forced on live Mainnet.
+
+### Stage 1: Verify Locally on the Polygon Mainnet Fork (`Chain ID 31337`)
+
+#### Prerequisites
 - [Foundry](https://book.getfoundry.sh/) (`forge`, `anvil`, `cast`)
 - Node.js `>= 20` and `pnpm >= 9`
 
@@ -175,32 +182,48 @@ In **Terminal 2** (after `deploy-fork.sh`):
 ```
 Executes all 9 onchain steps automatically: careless trap proposal → Hunter audit & `$5` slash → clean edge proposal & activation → trader CTF split & strip → gasless Solver unwind → fork resolve Leg A (`NO`) & Leg B (`YES`) → Keeper `settleEdge()` → Trader `claimSpread()`.
 
+### Stage 2: Deploy Live to Polygon Mainnet (`Chain ID 137`, Phase 7)
+
+After all local tests and fork rehearsals pass green, Phase 7 in [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) promotes the exact same contracts to live Polygon Mainnet (`Chain ID 137`):
+
+1. **Preflight live Polygon Mainnet dependencies:** Confirm `chain-id == 137`, live `UmaCtfAdapter` (`0x6507...`), `OOv3` minimum bond (`500e6`), Uniswap v4 `PoolManager` (`0x6736...`), and unresolved Dec 6 / Dec 7 V1 daily ETH markets (`PRD.md` Appendix B1b).
+2. **Deploy & verify with fresh funded keys (never Anvil keys):** Broadcast `DeployMainnet.s.sol` (`$50 USDC.e` vault cap, `$5` bond, 5-minute real onchain warmup, no `MockLendingVault`) with `--verify` to PolygonScan, seed `$35 Senior / $15 Junior`, and initialize the live `sPolyUSDC / USDC.e` Uniswap v4 pool.
+3. **Host `apps/web` on Chain ID `137`:** Configure `NEXT_PUBLIC_CHAIN_ID=137` and a Polygon Mainnet RPC, use connected browser wallets via `wagmi` (zero browser private keys on Mainnet), display clickable PolygonScan links, and keep fork-only actions (`Reset demo`, forced `reportPayouts`, Beat 3 stress harness) gated to fork mode.
+4. **Record live PolygonScan evidence:** Run Beat 1 (real Dec 7 vs Dec 6 `DATE_MISMATCH` trap slash) and Beat 2 (real Dec 6 V1 pair strip, gasless unwind, Uniswap v4 exit swap, and real `UmaCtfAdapter` settlement) and populate the table below before submission.
+
+| Deliverable | Status | PolygonScan / Live URL |
+| --- | --- | --- |
+| Hosted Web App (`apps/web`, Chain ID `137`) | Pending Phase 7 deploy | _TBD after Vercel deploy_ |
+| Verified Core Contracts (`PolyStripVault`, `ImplicationRegistry`, `TranchedCreditVault`, `IntentUnwindRouter`, `LegacyCtfAdapter`, `FastChallengeArbitrator`, `UmaOov3Arbitrator`) | Pending Phase 7 deploy | _TBD after `DeployMainnet.s.sol --verify`_ |
+| Verified Uniswap v4 `UtilizationFeeHook` + `sPolyUSDC / USDC.e` Pool | Pending Phase 7 deploy | _TBD after `DeployMainnet.s.sol --verify`_ |
+| Live Beat 1 & Beat 2 Mainnet Tx Hashes (E1 to E12 in `PRD.md` Section 9.7) | Pending Phase 7 deploy | _TBD after live Mainnet execution_ |
+
 ---
 
-## 5. How to Use the Live Demo (Web UI Walkthrough)
+## 5. How to Use the Demo (Web UI Walkthrough)
 
-The Neon Terminal UI (`http://localhost:3000`) has 4 tabs designed around the 3 demo beats:
+The Paper-Ledger UI (`apps/web`, `http://localhost:3000` locally or the hosted Polygon Mainnet deployment in Phase 7) has 4 tabs designed around the 3 demo beats:
 
-1. **Tab 1 — `/audit` (Beat 1: Warmup Audit & Adversarial Hunter Slashing)**
-   - Click **Propose trap** to have the Careless Discovery Agent propose `"ETH > $1,800 (Dec 5) ⇒ ETH > $1,600 (Dec 4)"` with a `$5 USDC.e` bond.
+1. **Tab 1: `/audit` (Beat 1: Warmup Audit & Adversarial Hunter Slashing)**
+   - Click **Propose trap** to have the Careless Discovery Agent propose a real `DATE_MISMATCH` pair (Dec 5 vs Dec 4 on the local fork; Dec 7 vs Dec 6 on live Polygon Mainnet) with a `$5 USDC.e` bond.
    - Inspect the **Rule Diff** panel decoding raw onchain `ancillaryData` directly from Polygon's `UmaCtfAdapter` (`0x6507...`) with the mismatched dates highlighted.
-   - Click **Run Hunter audit** → the Hunter Agent runs `auditImplicationPair()`, generates the structured counterexample witness JSON, challenges, settles via `FastChallengeArbitrator`, kills the edge, and wins `+$5.00 USDC.e` onchain.
-   - Click **Activate clean edge** → proposes `"ETH > $1,800 (Dec 4) ⇒ ETH > $1,600 (Dec 4)"`, advances fork time past the 5-minute warmup, signs the EIP-712 `ClobQuote`, and activates the edge.
+   - Click **Run Hunter audit** to run `auditImplicationPair()`, generate the structured counterexample witness JSON, challenge, settle via `FastChallengeArbitrator`, kill the edge, and win `+$5.00 USDC.e` onchain.
+   - Click **Activate clean edge** to propose a verified same-date pair, clear the 5-minute warmup (warped on the local fork; real 5-minute countdown on Polygon Mainnet), sign the EIP-712 `ClobQuote`, and activate the edge.
 
-2. **Tab 2 — `/strip` (Beat 2: Strip, Gasless Unwind, Settlement & Uniswap v4 Exit)**
-   - **Step 1 (Pick a pair):** Select the active `ETH > $1,800 ⇒ ETH > $1,600` pair and inspect the live `$100` comparison table.
-   - **Step 2 (Preview & Strip):** Enter share count (e.g., `10`), inspect the live onchain `previewStrip()` advance/discount/fee, and click **Strip** (auto-splits real Polymarket CTF shares and mints `pSpread`).
+2. **Tab 2: `/strip` (Beat 2: Strip, Gasless Unwind, Settlement & Uniswap v4 Exit)**
+   - **Step 1 (Pick a pair):** Select an active ETH ladder pair and inspect the live `$100` comparison table.
+   - **Step 2 (Preview & Strip):** Enter share count (e.g., `10`), inspect the live onchain `previewStrip()` advance/discount/fee, and click **Strip** (auto-splits real Polymarket V1 CTF shares and mints `pSpread`).
    - **Step 3 (Exit or Settle):**
      - **Gasless Unwind:** Sign an EIP-712 `UnwindIntent` + `ERC20Permit`; the Exit Solver fills it onchain (`/api/demo/unwind`) while the trader's native `POL` balance stays **unchanged (`0` gas spent)**.
-     - **Resolve & Settle:** Resolve Leg A (`NO [0,1]`) and Leg B (`YES [1,0]`) on the fork, click **Settle** (`settleEdge()`), then click **Claim pSpread** (`claimSpread()`).
-   - **Uniswap v4 Secondary Exit Panel (bottom of `/strip`):** Displays live `TranchedCreditVault.utilization()`, live `UtilizationFeeHook.getDynamicFee()`, and a 1-click **Swap 2 sPolyUSDC → USDC.e** button executing directly against Polygon's real Uniswap v4 `PoolManager`.
+     - **Resolve & Settle:** On the local fork, resolve Leg A (`NO [0,1]`) and Leg B (`YES [1,0]`); on live Polygon Mainnet, wait for Polymarket's real `UmaCtfAdapter` to resolve both legs. Then click **Settle** (`settleEdge()`) and **Claim pSpread** (`claimSpread()`).
+   - **Uniswap v4 Secondary Exit Panel (bottom of `/strip`):** Displays live `TranchedCreditVault.utilization()`, live `UtilizationFeeHook.getDynamicFee()`, and a 1-click **Swap 2 sPolyUSDC -> USDC.e** button executing directly against Polygon's real Uniswap v4 `PoolManager`.
 
-3. **Tab 3 — `/stress` (Beat 3: Counterfactual Flash-Crash & 50/50 Split Arena)**
-   - **45% Flash Crash:** Triggers `MockLendingVault` (`openLoan` 2x → `setMockPrice(-45%)` → `liquidate` at ≥77% LTV) on the left while PolyStrip's stripped `pSpread` survives untouched on the right.
+3. **Tab 3: `/stress` (Beat 3: Counterfactual Flash-Crash & 50/50 Split Arena, Local Fork Only)**
+   - **45% Flash Crash:** Triggers `MockLendingVault` (`openLoan` 2x -> `setMockPrice(-45%)` -> `liquidate` at >=77% LTV) on the left while PolyStrip's stripped `pSpread` survives untouched on the right.
    - **Asymmetric `[1, 1]` 50/50 Split:** Forces a `[1, 1]` resolution on Leg B, runs `settleEdge()`, and proves `jPolyUSDC` absorbs the `$0.50` deficit while Senior `sPolyUSDC` stays 100% whole.
 
-4. **Tab 4 — `/` (Markets & Agent Economy Command Center)**
-   - Live cards for Discovery, Hunter, and Exit Solver agents (onchain `USDC.e` balances, bonds staked, bounties won, intents filled), active pair cards, real-time onchain event log, and the top-bar **Reset demo** button.
+4. **Tab 4: `/` (Markets & Agent Economy Command Center)**
+   - Live cards for Discovery, Hunter, and Exit Solver agents (onchain `USDC.e` balances, bonds staked, bounties won, intents filled), active pair cards, real-time onchain event log, and (in fork mode) the top-bar **Reset demo** button.
 
 ---
 

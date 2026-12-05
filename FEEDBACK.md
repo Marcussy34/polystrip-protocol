@@ -1,6 +1,6 @@
-# Uniswap v4 Developer Feedback (Polygon Mainnet Fork)
+# Uniswap v4 Developer Feedback (Polygon Mainnet & Fork)
 
-Built **PolyStrip's** standalone `sPolyUSDC / USDC.e` secondary exit pool with [`UtilizationFeeHook.sol`](./contracts/src/hooks/UtilizationFeeHook.sol) against Polygon Mainnet's live Uniswap v4 `PoolManager` (`0x67366782805870060151383F4BbFF9daB53e5cD6`) at pinned block `98,393,649`.
+Built **PolyStrip's** standalone `sPolyUSDC / USDC.e` secondary exit pool with [`UtilizationFeeHook.sol`](./contracts/src/hooks/UtilizationFeeHook.sol) targeting Polygon Mainnet's live Uniswap v4 `PoolManager` (`0x67366782805870060151383F4BbFF9daB53e5cD6`). Tested locally on a pinned Polygon Mainnet fork (`block 98,393,649`) prior to live Polygon Mainnet (`Chain ID 137`) deployment.
 
 ## What Worked Great
 1. **Per-swap dynamic fee override (`LPFeeLibrary.OVERRIDE_FEE_FLAG`):** Returning `fee | 0x400000` directly from `beforeSwap()` eliminated the need for a separate keeper calling `updateDynamicLPFee()`. Reading `TranchedCreditVault.utilization()` in real time inside `beforeSwap()` took ~20 lines of clean Solidity and passed fork swap tests on the first compile.

@@ -1,8 +1,12 @@
 # PolyStrip Frontend Handoff (`apps/web`)
 
+> **Status Note (Dec 5, 2026):** Retained as a historical planning artifact per ETHGlobal spec-driven workflow disclosure. Two later decisions supersede parts of this handoff:
+> 1. **Visual Theme:** PR #1 (`feat/ledger-ui`) replaced the neon / `GradientASCII` theme with the paper-ledger theme (Spectral + IBM Plex fonts).
+> 2. **Live Polygon Mainnet Deployment:** Per updated [PRD.md](./PRD.md) and [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) (Phase 7), the local Polygon fork (`Chain ID 31337`) is Stage 1 verification and the Beat 3 stress harness only. The final hosted deployment targets **live Polygon Mainnet (`Chain ID 137`)** against real Polymarket V1 CTF and Uniswap v4 contracts using connected browser wallets via `wagmi` (never reading `NEXT_PUBLIC_DEMO_TRADER_KEY` in the browser on Mainnet).
+>
 > **Audience:** Frontend agent building `apps/web` in parallel with contracts (`contracts/`) and agents (`agents/`).
-> **Repo root:** `/Users/johnnytan5/Documents/polystrip-protocol`
-> **Reference docs:** [PRD.md](./PRD.md) (Sections 2.1, 3.2–3.6, 5.2, 7.1–7.2) and [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md). Where they disagree, `IMPLEMENTATION_PLAN.md` wins (fork-only, Chain ID `31337`).
+> **Repo root:** `<repo-root>`
+> **Reference docs:** [PRD.md](./PRD.md) (Sections 2.1, 3.2 to 3.6, 5.2, 7.1 to 7.2) and [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) (including Phase 7 for live Polygon Mainnet deployment).
 
 ---
 
