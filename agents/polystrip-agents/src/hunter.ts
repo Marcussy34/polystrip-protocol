@@ -65,7 +65,12 @@ async function scanOnce(dryRun: boolean, qData: QuestionFixtures) {
       seen.add(edgeId.toLowerCase());
       if (dryRun) continue;
       console.log(JSON.stringify({ agent: "hunter", action: "resume_challenge", edgeId, state: edge.state }));
-      await ruleAndResolve(edgeId, true, null);
+      try {
+        await ruleAndResolve(edgeId, true, null);
+      } catch (e) {
+        seen.delete(edgeId.toLowerCase()); // retry on the next --watch scan
+        throw e;
+      }
       continue;
     }
 
@@ -115,36 +120,43 @@ async function scanOnce(dryRun: boolean, qData: QuestionFixtures) {
       continue;
     }
 
-    // 1. Hunter approves $5 challenge bond and submits challengeEdge
-    //    (fork: original $50 blanket approval; mainnet: exact arbitrator bond)
-    const approveAmount = IS_MAINNET
-      ? await publicClient.readContract({
-          address: deployments.fastChallengeArbitrator,
-          abi: FAST_ARBITRATOR_ABI,
-          functionName: "bondAmount",
-        })
-      : 50_000_000n;
-    const appTx = await wallet.writeContract({
-      address: deployments.usdcE,
-      abi: ERC20_ABI,
-      functionName: "approve",
-      args: [deployments.implicationRegistry, approveAmount],
-    });
-    await publicClient.waitForTransactionReceipt({ hash: appTx });
+    // On any tx failure, un-mark the edge so the next --watch scan retries it
+    // (re-audit if still PROPOSED, or the resume branch above if it is now CHALLENGED/RULED).
+    try {
+      // 1. Hunter approves $5 challenge bond and submits challengeEdge
+      //    (fork: original $50 blanket approval; mainnet: exact arbitrator bond)
+      const approveAmount = IS_MAINNET
+        ? await publicClient.readContract({
+            address: deployments.fastChallengeArbitrator,
+            abi: FAST_ARBITRATOR_ABI,
+            functionName: "bondAmount",
+          })
+        : 50_000_000n;
+      const appTx = await wallet.writeContract({
+        address: deployments.usdcE,
+        abi: ERC20_ABI,
+        functionName: "approve",
+        args: [deployments.implicationRegistry, approveAmount],
+      });
+      await publicClient.waitForTransactionReceipt({ hash: appTx });
 
-    const chalTx = await wallet.writeContract({
-      address: deployments.implicationRegistry,
-      abi: REGISTRY_ABI,
-      functionName: "challengeEdge",
-      args: [edgeId, witnessHash],
-    });
-    await publicClient.waitForTransactionReceipt({ hash: chalTx });
-    console.log(
-      JSON.stringify({ agent: "hunter", action: "challenge_edge", edgeId, trapClass: audit.trapClass, tx: chalTx })
-    );
+      const chalTx = await wallet.writeContract({
+        address: deployments.implicationRegistry,
+        abi: REGISTRY_ABI,
+        functionName: "challengeEdge",
+        args: [edgeId, witnessHash],
+      });
+      await publicClient.waitForTransactionReceipt({ hash: chalTx });
+      console.log(
+        JSON.stringify({ agent: "hunter", action: "challenge_edge", edgeId, trapClass: audit.trapClass, tx: chalTx })
+      );
 
-    // 2 + 3. Independent DemoArbiter (rulingSigner) rules for the challenger; settle and collect the slash.
-    await ruleAndResolve(edgeId, true, audit.trapClass ?? null);
+      // 2 + 3. Independent DemoArbiter (rulingSigner) rules for the challenger; settle and collect the slash.
+      await ruleAndResolve(edgeId, true, audit.trapClass ?? null);
+    } catch (e) {
+      seen.delete(edgeId.toLowerCase());
+      throw e;
+    }
   }
 }
 
