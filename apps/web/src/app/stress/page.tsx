@@ -2,7 +2,7 @@
 
 import type { Hex } from 'viem';
 import fx from '@shared/fixtures/fork-quotes.json';
-import { ONE, efficiency, pairCost } from '@shared/math';
+import { ONE, pairCost, payoutMultiple } from '@shared/math';
 import { ratio } from '@/lib/format';
 import { useAction, useP } from '@/hooks/useProtocol';
 import { ErrorLine, HudCard, NeonButton } from '@/components/hud';
@@ -23,7 +23,7 @@ export default function StressPage() {
   const activePairId = edge?.pairId ?? STRESS_PAIR_ID;
   const q = quotes.find((x) => x.pairId === activePairId) ?? quotes[0];
   const { data: a } = useP(['preview1', edge?.id], (p) => p.previewStrip(edge!.id, ONE), !!edge);
-  const eff = q && a ? ratio(efficiency(pairCost(q.askYesB, q.askNoA), a.advance)) : '…';
+  const eff = q && a ? ratio(payoutMultiple(pairCost(q.askYesB, q.askNoA), a.advance)) : '--';
   const spread = edge && bal ? (bal.pSpread[edge.id] ?? 0n) : 0n;
 
   const prepare = useAction(async (p) => {
@@ -38,17 +38,17 @@ export default function StressPage() {
   });
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <div className="text-[12px] font-medium text-crimson">Counterfactual stress test · Anvil fork</div>
-          <h1 className="text-[22px] font-bold leading-tight">Break the market. A stripped spread has nothing to liquidate.</h1>
-          <p className="mt-1 text-[12px] text-dim">
+    <div className="flex flex-col gap-7">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div className="max-w-[780px]">
+          <div className="num mb-1.5 text-[14px] text-dim">Stress test · Anvil fork</div>
+          <h1 className="font-[family-name:var(--font-hero)] text-[40px] font-normal leading-[1.05] tracking-[-0.8px] [text-wrap:balance]">Break the market. A stripped spread has nothing to liquidate.</h1>
+          <p className="mt-3 text-[15px] leading-relaxed text-dim">
             Uses dedicated pair <span className="num text-ink">{STRESS_PAIR_ID}</span>. If you already settled the Dec 4 ladder on <span className="num text-ink">/strip</span>, click <span className="num text-ink">Reset demo</span> in the top bar first (CTF payouts are immutable once resolved).
           </p>
         </div>
         {(!edge || spread === 0n) && (
-          <NeonButton accent="cyan" busy={prepare.isPending} disabled={prepare.blocked} onClick={() => prepare.run()}>
+          <NeonButton busy={prepare.isPending} disabled={prepare.blocked} onClick={() => prepare.run()}>
             Prepare stress edge (activate + strip 10)
           </NeonButton>
         )}
@@ -58,8 +58,8 @@ export default function StressPage() {
 
       {!edge ? (
         <HudCard title="Stress edge not active yet">
-          <p className="text-[13px] text-dim">
-            Click <span className="text-ink">Prepare stress edge</span> above to activate <span className="num text-cyan">{STRESS_PAIR_ID}</span> and strip 10 pairs for the Flash Crash &amp; 50/50 Split tests.
+          <p className="text-[16px] text-dim">
+            Click <span className="text-ink">Prepare stress edge</span> above to activate <span className="num text-ink">{STRESS_PAIR_ID}</span> and strip 10 pairs for the Flash Crash &amp; 50/50 Split tests.
           </p>
         </HudCard>
       ) : (

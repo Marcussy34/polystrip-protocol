@@ -16,7 +16,7 @@ export function EdgeQueue({ edges, selected, onSelect, now, onClean, cleanBusy }
       className="self-start"
       bodyClassName="p-0"
       right={
-        <button onClick={onClean} disabled={cleanBusy} className="text-[12px] text-dim hover:text-emerald disabled:opacity-40">
+        <button onClick={onClean} disabled={cleanBusy} className="h-10 rounded-md border border-ink bg-raised px-3.5 text-[14px] font-medium text-ink hover:bg-panel disabled:text-dim">
           {cleanBusy ? 'Proposing…' : '+ Clean pair'}
         </button>
       }
@@ -29,10 +29,11 @@ export function EdgeQueue({ edges, selected, onSelect, now, onClean, cleanBusy }
             <li key={e.id}>
               <button
                 onClick={() => onSelect(e.id)}
-                className={cn('flex w-full flex-col gap-1.5 border-l-2 px-4 py-2.5 text-left transition-colors duration-150', on ? 'border-cyan bg-cyan/[0.06]' : 'border-transparent hover:bg-white/[0.03]')}
+                aria-pressed={on}
+                className={cn('flex w-full flex-col gap-1.5 border-b border-dashed border-edge px-5 py-3.5 text-left transition-colors duration-150', on ? 'bg-panel shadow-[inset_3px_0_0_0_var(--color-cyan)]' : 'hover:bg-panel')}
               >
                 <StatusChip label={chip.label} accent={chip.accent} pulse={chip.pulse} />
-                <span className="text-[13px] font-medium leading-snug text-ink">{e.plain}</span>
+                <span className="text-[15px] font-medium leading-snug text-ink">{e.plain}</span>
               </button>
             </li>
           );

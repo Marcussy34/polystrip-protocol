@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import fx from '@shared/fixtures/fork-quotes.json';
 import { useSearchParams } from 'next/navigation';
-import { ONE, efficiency, hundredDollarCompare, netCost, pairCost, previewStrip } from '@shared/math';
+import { ONE, hundredDollarCompare, netCost, pairCost, payoutMultiple, previewStrip } from '@shared/math';
 import { cn } from '@/lib/cn';
 import { price, ratio } from '@/lib/format';
 import { useP } from '@/hooks/useProtocol';
@@ -34,7 +34,7 @@ function Strip() {
       const a = previewStrip(ONE, q.tMax, params.now, params.rAnnualBps, params.feeBps).advance;
       const c = pairCost(q.askYesB, q.askNoA);
       const live = edges.some((e) => e.pairId === q.pairId && e.state === 'ACTIVE');
-      return { q, a, c, eff: efficiency(c, a), live };
+      return { q, a, c, eff: payoutMultiple(c, a), live };
     });
   }, [quotes, params, edges]);
   const sel = ladder.find((l) => l.q.pairId === quote?.pairId);
@@ -62,10 +62,10 @@ function Strip() {
   const stripped = !!edge && (!!strippedHere[edge.id] || edge.state === 'SETTLED');
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       {sel && <WhyStrip label={sel.q.label} cost={sel.c} atRisk={netCost(sel.c, sel.a)} compare={hundredDollarCompare(100n * ONE, sel.q.askYesB, sel.q.askNoA, sel.a)} />}
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)_minmax(0,1.1fr)]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)_minmax(0,1.1fr)]">
         <HudCard title={<StepTitle n={1} title="Pick a pair" state={edge ? 'done' : 'current'} />} bodyClassName="p-0">
           <ul>
             {ladder.map((l) => {
@@ -73,18 +73,19 @@ function Strip() {
               return (
                 <li key={l.q.pairId}>
                   <button
+                    aria-pressed={on}
                     disabled={!l.live && !on}
                     onClick={() => setPairId(l.q.pairId)}
                     className={cn(
-                      'flex w-full items-center justify-between gap-3 border-l-2 px-4 py-2.5 text-left transition-colors duration-150 disabled:opacity-40',
-                      on ? 'border-cyan bg-cyan/[0.06]' : 'border-transparent hover:bg-white/[0.03]',
+                      'flex w-full items-center justify-between gap-3 border-b border-dashed border-edge px-5 py-3.5 text-left transition-colors duration-150 disabled:opacity-50',
+                      on ? 'bg-panel shadow-[inset_3px_0_0_0_var(--color-cyan)]' : 'hover:bg-panel',
                     )}
                   >
                     <span className="min-w-0">
-                      <span className="block truncate text-[13px] font-medium text-ink">{l.q.label}</span>
-                      <span className="num text-[11px] text-dim">{price(l.c)} per pair{l.live ? '' : ' · not active'}</span>
+                      <span className="block truncate text-[15px] font-medium text-ink">{l.q.label}</span>
+                      <span className="num text-[14px] text-dim">{price(l.c)} per pair{l.live ? '' : ' · not active'}</span>
                     </span>
-                    <span className={cn('num text-[15px] font-bold', on ? 'text-cyan' : 'text-ink')}>{ratio(l.eff)}</span>
+                    <span className="num text-[16px] font-medium text-emerald">{ratio(l.eff)}</span>
                   </button>
                 </li>
               );
@@ -95,11 +96,11 @@ function Strip() {
         <PreviewStep key={edge?.id ?? 'none'} edge={edge} quote={quote} bal={bal} state={!edge ? 'locked' : stripped ? 'done' : 'current'} onStripped={() => edge && markStripped(edge.id)} />
 
         <HudCard title={<StepTitle n={3} title="Exit or settle" state={stripped ? 'current' : 'locked'} />} disabled={!stripped}>
-          {!stripped && <p className="mb-3 text-[13px] text-dim">Unlocks after you strip.</p>}
+          {!stripped && <p className="mb-3 text-[16px] text-dim">Unlocks after you strip.</p>}
           {edge && sel && params && (
             <div className="flex flex-col gap-5">
               <UnwindSection edgeId={edge.id} spread={spread} cost={sel.c} solverFeeBps={params.solverFeeBps} />
-              <div className="border-t border-white/[0.06] pt-4">
+              <div className="border-t border-dashed border-edge pt-5">
                 <SettlementSection edgeId={edge.id} spread={spread} />
               </div>
             </div>

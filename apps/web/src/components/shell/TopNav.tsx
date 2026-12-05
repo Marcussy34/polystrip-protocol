@@ -17,6 +17,17 @@ const TABS = [
   { href: '/stress', label: 'Stress Test' },
 ];
 
+/** Floor slab + spread slab joined by a perforation: the strip, as a mark. */
+function Logo() {
+  return (
+    <svg aria-hidden width="30" height="30" viewBox="0 0 30 30">
+      <rect x="1" y="5" width="20" height="20" rx="2" fill="#0f3933" />
+      <rect x="23" y="5" width="6" height="20" rx="1.5" fill="#97fce3" stroke="#0b1f1a" />
+      <path d="M22 3v24" stroke="#0b1f1a" strokeWidth="1.5" strokeDasharray="2.5 2" />
+    </svg>
+  );
+}
+
 function Menu() {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -28,20 +39,20 @@ function Menu() {
   }, []);
   return (
     <div ref={box} className="relative">
-      <button aria-label="More" onClick={() => setOpen((o) => !o)} className="grid size-8 place-items-center border border-white/10 text-dim hover:text-ink">
-        <MoreHorizontal className="size-4" />
+      <button aria-label="More" onClick={() => setOpen((o) => !o)} className="grid size-11 place-items-center rounded-md border border-ink bg-raised text-ink hover:bg-panel">
+        <MoreHorizontal className="size-5" />
       </button>
       {open && (
-        <div className="absolute right-0 top-10 z-30 w-60 border border-white/10 bg-[#0a0f1c]/95 p-1 backdrop-blur-md">
+        <div className="absolute right-0 top-12 z-30 w-64 rounded-md border border-ink bg-raised p-1 shadow-[4px_4px_0_0_var(--color-ink)]">
           <button
             disabled={reset.isPending}
             onClick={() => reset.run().then(() => setOpen(false))}
-            className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] text-ink hover:bg-white/5 disabled:opacity-50"
+            className="flex min-h-11 w-full items-center gap-2 rounded px-3 text-left text-[15px] text-ink hover:bg-panel disabled:opacity-50"
           >
-            <RotateCcw className="size-3.5 text-crimson" /> {reset.isPending ? 'Resetting…' : 'Reset demo'}
+            <RotateCcw className="size-4 text-crimson" /> {reset.isPending ? 'Resetting…' : 'Reset demo'}
           </button>
           {demoTrader && (
-            <div className="flex items-center justify-between gap-2 border-t border-white/[0.06] px-3 py-2 text-[12px] text-dim">
+            <div className="flex items-center justify-between gap-2 border-t border-dashed border-edge px-3 py-2.5 text-[14px] text-dim">
               Demo signer <CopyHex value={demoTrader.address} />
             </div>
           )}
@@ -58,28 +69,31 @@ export function TopNav() {
   const isOn = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
 
   return (
-    <header className="sticky top-0 z-10 h-14 border-b border-white/[0.06] bg-void/80 backdrop-blur-md">
-      <div className="mx-auto flex h-full max-w-[1400px] items-center gap-6 px-6">
-        <Link href="/" className="no-underline">
-          <span className="font-[family-name:var(--font-hero)] text-[16px] font-black tracking-[0.18em] text-cyan">POLYSTRIP</span>
+    <header className="sticky top-0 z-10 h-[68px] border-b border-ink bg-panel">
+      <div className="mx-auto flex h-full max-w-[1320px] items-center gap-8 px-8">
+        <Link href="/" className="flex items-center gap-2.5 no-underline">
+          <Logo />
+          <span className="font-[family-name:var(--font-hero)] text-[28px] leading-none tracking-[-0.5px] text-ink">PolyStrip</span>
         </Link>
         <nav className="flex h-full items-stretch">
           {TABS.map((t) => (
             <Link
               key={t.href}
               href={t.href}
-              className={cn('flex items-center border-b-2 px-3 text-[13px] font-medium no-underline transition-colors duration-150', isOn(t.href) ? 'border-cyan text-ink' : 'border-transparent text-dim hover:text-ink')}
+              aria-current={isOn(t.href) ? 'page' : undefined}
+              className={cn('num relative flex items-center px-3.5 text-[15px] no-underline transition-colors duration-150', isOn(t.href) ? 'text-ink' : 'text-dim hover:text-ink')}
             >
               {t.label}
+              {isOn(t.href) && <span aria-hidden className="split-rule absolute inset-x-3.5 bottom-0 h-[3px]" />}
             </Link>
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-3">
-          <span className="num inline-flex items-center gap-1.5 rounded-full border border-white/10 px-2.5 py-1 text-[11px] text-ink">
-            <span className={cn('size-1.5 rounded-full', MOCK_MODE ? 'animate-pulse-dot bg-crimson' : 'bg-emerald')} style={{ ['--accent' as string]: 'var(--color-crimson)' }} />
+          <span className="num inline-flex h-9 items-center gap-2 rounded-md border border-ink bg-raised px-3 text-[14px] text-ink">
+            <span className={cn('size-2.5 rounded-full', MOCK_MODE ? 'animate-pulse-dot bg-crimson' : 'bg-mint ring-2 ring-cyan')} />
             Polygon Fork{MOCK_MODE && <span className="text-crimson"> · MOCK</span>}
           </span>
-          <span className="num text-[12px] text-dim">
+          <span className="num text-[14px] text-dim">
             TVL <Ticker value={tvl} format={usdN} flash="cyan" className="text-ink" />
           </span>
           <Menu />

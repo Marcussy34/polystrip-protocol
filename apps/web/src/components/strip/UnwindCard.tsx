@@ -21,28 +21,29 @@ export function UnwindSection({ edgeId, spread, cost, solverFeeBps }: { edgeId: 
   return (
     <div className="flex flex-col gap-1">
       <div className="mb-1 flex items-baseline justify-between">
-        <h3 className="text-[13px] font-semibold">Exit without gas</h3>
-        <span className="num text-[10.5px] text-dim">EIP-712 intent · filled by Solver</span>
+        <h3 className="text-[18px] font-semibold">Exit without gas</h3>
+        <span className="num text-[14px] text-dim">EIP-712 intent · filled by Solver</span>
       </div>
       <SourceRow label="Spread you hold" value={<span className="num">{pairs(spread)}</span>} source="onchain" />
-      <div className="my-1 flex items-center justify-between gap-2 text-[12px]">
+      <div className="my-1.5 flex items-center justify-between gap-2 text-[15px]">
         <label htmlFor="unwind-amt" className="text-dim">
           Unwind amount (pairs)
         </label>
         <div className="flex items-center gap-1.5">
           <input
             id="unwind-amt"
-            type="number"
+            type="text"
+            inputMode="numeric"
             min="1"
             step="1"
             value={raw}
             onChange={(e) => setRaw(e.target.value)}
-            className="num w-20 border border-white/15 bg-black/50 px-2 py-1 text-right text-[12px] text-ink outline-none focus:border-violet"
+            className="num h-11 w-20 rounded-md border border-ink bg-white px-2 text-right text-[15px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-cyan"
           />
           <button
             type="button"
             onClick={() => setRaw(String(Math.floor(Number(spread) / 1e6)))}
-            className="num border border-white/10 px-1.5 py-1 text-[10px] uppercase text-dim hover:border-violet/50 hover:text-ink"
+            className="num h-11 rounded-md border border-ink bg-raised px-3 text-[14px] text-ink hover:bg-panel"
           >
             Max
           </button>
@@ -51,14 +52,14 @@ export function UnwindSection({ edgeId, spread, cost, solverFeeBps }: { edgeId: 
       <SourceRow label="Solver pays you" hint={`for ${pairs(amount)}, after ${Number(solverFeeBps)} bps fee`} value={<span className="num">{usd(quote)}</span>} source="fixture" />
       <SourceRow label="Minimum you accept" value={<span className="num">{usd(minOut)}</span>} source="fixture" />
       <div className="mt-2 flex items-center gap-3">
-        <NeonButton accent="violet" busy={unwind.isPending} disabled={amount === 0n || amount > spread || unwind.blocked} onClick={() => unwind.run(edgeId, amount, minOut)}>
+        <NeonButton variant="ghost" busy={unwind.isPending} disabled={amount === 0n || amount > spread || unwind.blocked} onClick={() => unwind.run(edgeId, amount, minOut)}>
           Sign and exit {pairs(amount)}
         </NeonButton>
-        <span className="text-[11px] text-dim">Demo signer · no wallet pop-up</span>
+        <span className="text-[14px] text-dim">Demo signer · no wallet pop-up</span>
       </div>
       {r && (
         <div className="mt-2 flex flex-col gap-1">
-          <TxCard tx={r.tx} accent="violet" />
+          <TxCard tx={r.tx} />
           <SourceRow label="You received" value={<span className="num text-emerald">{usd(r.usdcOut)}</span>} source="event" />
           <SourceRow label="Gas you paid" value={<span className="num text-emerald">{native(r.nativeBefore - r.nativeAfter)}</span>} source="onchain" strong />
         </div>

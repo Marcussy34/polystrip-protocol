@@ -117,7 +117,7 @@ polystrip-protocol/
 │   └── .gas-snapshot           # Foundry gas snapshot
 ├── packages/shared/            # ABIs, EIP-712 signers, 9-class parser, fork fixtures, deployments.json
 ├── agents/polystrip-agents/    # Discovery, Hunter, Solver, Keeper, ForkResolve, 19-case eval suite
-├── apps/web/                   # Next.js 15 Neon Terminal UI (ReactBits GradientASCII + 9 fork API routes)
+├── apps/web/                   # Next.js 15 paper-ledger UI (Spectral + IBM Plex, 9 fork API routes)
 └── scripts/                    # fork-start.sh, deploy-fork.sh, demo-run.sh
 ```
 

@@ -34,8 +34,8 @@ export function SettlementSection({ edgeId, spread }: { edgeId: Hex; spread: big
 
   return (
     <div className={`flex flex-col gap-1 ${none ? 'opacity-50' : ''}`} aria-disabled={none || undefined}>
-      <h3 className="mb-1 text-[13px] font-semibold">Or hold to settlement</h3>
-      {none && <p className="mb-1 text-[13px] text-dim">You hold no spread on this pair, so there is nothing to settle.</p>}
+      <h3 className="mb-1 text-[18px] font-semibold">Or hold to settlement</h3>
+      {none && <p className="mb-1 text-[15px] text-dim">You hold no spread on this pair, so there is nothing to settle.</p>}
       <div className="flex flex-wrap gap-2">
         {STEPS.map((label, i) => (
           <NeonButton
@@ -56,7 +56,7 @@ export function SettlementSection({ edgeId, spread }: { edgeId: Hex; spread: big
         {expected && held.current > 0n && <SourceRow label="Paid out" hint={`for ${pairs(held.current)}`} value={<span className="num">{usd(expected.realized)}</span>} source="fixture" />}
         {expected && held.current > 0n && <SourceRow label="Vault takes its $1.00 per pair" hint={`for ${pairs(held.current)}`} value={<span className="num">{usd(expected.senior)}</span>} source="fixture" />}
         {res?.claimed !== undefined && (
-          <SourceRow label="Your payout" hint={`for ${pairs(held.current)}`} value={<span className="num text-[18px] font-bold text-emerald">{usd(res.claimed)}</span>} source="event" strong />
+          <SourceRow label="Your payout" hint={`for ${pairs(held.current)}`} value={<span className="num text-[20px] font-medium text-emerald">{usd(res.claimed)}</span>} source="event" strong />
         )}
       </div>
       {claim.data && <TxCard tx={claim.data} />}

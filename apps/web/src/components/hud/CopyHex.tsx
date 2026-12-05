@@ -18,7 +18,7 @@ export function CopyHex({ value, head = 6, tail = 4, className }: { value: strin
         setDone(true);
         setTimeout(() => setDone(false), 1200);
       }}
-      className={cn('num group inline-flex items-center gap-1 text-[12px] text-ink hover:text-cyan', className)}
+      className={cn('num group inline-flex items-center gap-1 text-[14px] text-ink hover:text-cyan', className)}
     >
       {short(value, head, tail)}
       {done ? <Check className="size-3 text-emerald" /> : <Copy className="size-3 text-dim opacity-0 transition-opacity group-hover:opacity-100" />}
@@ -31,10 +31,10 @@ export function Details({ label = 'details', children }: { label?: string; child
   const [open, setOpen] = useState(false);
   return (
     <div>
-      <button type="button" onClick={() => setOpen((o) => !o)} className="num text-[11px] text-dim underline decoration-dotted underline-offset-4 hover:text-ink">
+      <button type="button" onClick={() => setOpen((o) => !o)} className="num min-h-11 text-[14px] text-dim underline decoration-dotted underline-offset-4 hover:text-ink">
         {open ? `hide ${label}` : label}
       </button>
-      {open && <div className="num mt-2 flex flex-col gap-1 break-all text-[11px] text-dim">{children}</div>}
+      {open && <div className="num mt-2 flex flex-col gap-1 break-all text-[14px] text-dim">{children}</div>}
     </div>
   );
 }

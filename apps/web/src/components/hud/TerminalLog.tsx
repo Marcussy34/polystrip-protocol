@@ -16,9 +16,9 @@ function Line({ l, typed }: { l: LineData; typed: boolean }) {
     return () => clearTimeout(t);
   }, [n, l.text.length]);
   return (
-    <div className="animate-line-in whitespace-normal leading-[1.55] [overflow-wrap:normal] [word-break:normal]" title={`block ${l.block.toLocaleString('en-US')}`}>
+    <div className="animate-line-in whitespace-normal leading-[1.45] [overflow-wrap:normal] [word-break:normal]" title={`block ${l.block.toLocaleString('en-US')}`}>
       <span className="text-dim">{hhmmss(l.ts)}</span> <span style={{ color: `var(--color-${l.tone})` }}>{l.text.slice(0, n)}</span>
-      {n < l.text.length && <span className="ml-px inline-block h-3 w-1.5 translate-y-0.5 bg-cyan" />}
+      {n < l.text.length && <span className="ml-1 inline-block h-[15px] w-2 translate-y-0.5 bg-mint" />}
     </div>
   );
 }
@@ -45,7 +45,7 @@ export function TerminalLog({ events, edges, className, max = 200 }: { events: P
   }, [lines]);
 
   return (
-    <div ref={box} className={cn('num overflow-y-auto border border-edge bg-black/80 p-3 text-[12px] backdrop-blur-md', className)}>
+    <div ref={box} className={cn('term num overflow-y-auto px-4 py-3.5 text-[14px]', className)}>
       {lines.length === 0 && <div className="text-dim">Waiting for events…</div>}
       {lines.map((l) => (
         <Line key={l.key} l={l} typed={fresh !== null && !fresh.has(l.key)} />

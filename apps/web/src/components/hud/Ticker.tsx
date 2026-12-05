@@ -13,7 +13,7 @@ interface TickerProps {
   glow?: boolean;
 }
 
-/** JetBrains Mono tabular number: counts old → new in 300 ms, then flashes its semantic color for 600 ms. */
+/** Plex Mono tabular number: counts old → new in 300 ms, then flashes its semantic color for 600 ms. */
 export function Ticker({ value, format, flash = 'cyan', className, glow }: TickerProps) {
   const [shown, setShown] = useState(value);
   const [flashing, setFlashing] = useState(false);
