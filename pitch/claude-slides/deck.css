@@ -201,9 +201,9 @@ h3 { font-family: 'IBM Plex Sans', Arial, sans-serif; font-weight: 600; font-siz
 
 /* Architecture diagram: pinned nodes in one 1664x620 host */
 .arch { position: relative; width: 1664px; height: 620px; }
-.nd { position: absolute; box-sizing: border-box; background: #f7f4ec; border: 2px solid #0b1f1a; border-radius: 10px; padding: 16px 20px; box-shadow: 4px 4px 0 0 #0b1f1a; }
-.nd-h { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
-.nd-m { font-family: 'IBM Plex Mono', 'Courier New', monospace; font-size: 24px; line-height: 31px; color: #55524c; margin: 0; white-space: nowrap; }
+.nd { position: absolute; box-sizing: border-box; background: #f7f4ec; border: 2px solid #0b1f1a; border-radius: 10px; padding: 14px 20px; box-shadow: 4px 4px 0 0 #0b1f1a; }
+.nd-h { display: flex; align-items: center; gap: 12px; margin-bottom: 5px; }
+.nd-m { font-family: 'IBM Plex Mono', 'Courier New', monospace; font-size: 24px; line-height: 31px; color: #55524c; margin: 4px 0 0; white-space: nowrap; }
 .nd.agent .nd-m { color: #b9b4a5; }
 .nd.agent { background: #0b1f1a; color: #f7f4ec; }
 .nd.ext { background: #eee9dd; border-style: dashed; box-shadow: none; display: flex; flex-direction: column; justify-content: space-between; }

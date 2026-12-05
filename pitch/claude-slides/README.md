@@ -4,7 +4,7 @@ This folder is a snapshot of the PolyStrip pitch deck built as a claude.ai Slide
 The live, editable deck is the artifact itself. These files are kept for history and review.
 
 - Artifact: https://claude.ai/artifact/RNP2Gq5MWuaryArATnkanZ
-- Snapshot of artifact version `1796464120-b346` (Dec 5, 2026)
+- Snapshot of artifact version `1796465452-3614` (Dec 5, 2026)
 - Theme: matches `apps/web/src/app/globals.css` ("paper ledger": Spectral, IBM Plex Sans, IBM Plex Mono, 87/13 floor-spread rule)
 - Positioning: a cash-stripping protocol for onchain prediction markets, with Polymarket as the first live integration.
 - Editable export for anyone without Claude: [`../polystrip-pitch.pptx`](../polystrip-pitch.pptx) (PowerPoint, Keynote or Google Slides). It uses IBM Plex fonts; install them or the app substitutes a similar face.
@@ -38,7 +38,7 @@ Slides load images from the artifact's asset store (`/_blob/<id>`). They map to 
 | Asset id in slides | File |
 | --- | --- |
 | `/_blob/8e2fc23f30cda9d14d0eebba5ba8ab91` | `assets/polymarket-pair-dec6.png` |
-| `/_blob/47bd48fc5c96f4c292307d13aae3c206` | `assets/polymarket-rules-traps-dec6.png` |
+| `/_blob/49dda9a9d18d20e4a5babdb3007efafe` | `assets/polymarket-rules-traps-dec6.png` |
 | `/_blob/22df73b724d676cb5ee445d0f1ee667e` | `assets/logos/polymarket.png` |
 | `/_blob/7f62be6e1c07e644d4bf235bdb6df778` | `assets/logos/predict-fun.png` |
 | `/_blob/03e42eec52e0c84fdd7c588eb7578339` | `assets/logos/opinion.png` |
@@ -54,7 +54,7 @@ Slides load images from the artifact's asset store (`/_blob/<id>`). They map to 
 | `/_blob/15b16d1b582c2b1ee3d15602c19d61e5` | `assets/logos/chain-optimism.png` |
 
 Both screenshots were captured from polymarket.com on Dec 5, 2026. The pair image is cropped:
-only the empty probability column was removed, and the two legs are ringed.
+only the empty probability column was removed, and the two legs are ringed. The Rules image boxes the three fine-print traps in red.
 
 Logos are each venue's or chain's own icon (site icons via Google's favicon service, or DefiLlama's
 icon CDN). They name integration targets only: no partnership or affiliation is implied.
