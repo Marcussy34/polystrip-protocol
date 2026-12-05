@@ -35,16 +35,16 @@ function Audit() {
   const canAudit = !!edge && edge.state === 'PROPOSED' && now < edge.warmupEnd;
 
   return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-6">
       <EdgeQueue edges={edges} selected={edge?.id} onSelect={setSelected} now={now} onClean={() => clean.run()} cleanBusy={clean.isPending} />
 
-      <div className="flex min-w-0 flex-col gap-4">
+      <div className="flex min-w-0 flex-col gap-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-[12px] font-medium text-cyan">Rule audit</div>
-            <h1 className="text-[22px] font-bold leading-tight">{edge?.plain ?? 'Select a pair'}</h1>
+            <div className="num mb-1.5 text-[14px] text-dim">Rule audit</div>
+            <h1 className="font-[family-name:var(--font-hero)] text-[40px] font-normal leading-[1.05] tracking-[-0.8px] [text-wrap:balance]">{edge?.plain ?? 'Select a pair'}</h1>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2.5">
             <NeonButton accent="amber" variant="ghost" busy={careless.isPending} disabled={careless.blocked} onClick={() => careless.run()}>
               Run careless proposal
             </NeonButton>
@@ -64,9 +64,11 @@ function Audit() {
         </div>
         <ErrorLine error={careless.error ?? hunter.error ?? clean.error} />
 
-        <BondReadout bond={audit?.bond} stake={edge?.bond} />
         {edge && <RuleDiff edge={edge} trapClass={audit?.witness?.trapClass} primary />}
-        <WitnessPanel witness={audit?.witness} />
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+          <BondReadout bond={audit?.bond} stake={edge?.bond} />
+          <WitnessPanel witness={audit?.witness} />
+        </div>
       </div>
     </div>
   );
