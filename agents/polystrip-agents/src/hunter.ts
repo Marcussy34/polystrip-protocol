@@ -1,7 +1,4 @@
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { keccak256, toBytes, type Address, type Hex } from "viem";
+import { keccak256, toBytes, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import {
   ERC20_ABI,
@@ -9,33 +6,36 @@ import {
   REGISTRY_ABI,
   auditImplicationPair,
   generateLlmExplanation,
+  loadChainFixtures,
   loadDeployments,
   signFastChallengeRuling,
+  type QuestionFixtures,
 } from "@polystrip/shared";
 import {
+  CHAIN_ID,
+  IS_MAINNET,
+  agentKey,
+  assertRpcChain,
   makePublicClient,
   makeWalletClient,
   readOnchainAncillaryData,
   readOnchainClarifications,
 } from "./clients.js";
 
-const HUNTER_PK = (process.env.HUNTER_AGENT_KEY ??
-  "0x47e179ec197488593b187f80a00eb0da91f1b9d0b13f8733639f19c30a34926a") as Hex;
-const RULING_SIGNER_PK = (process.env.RULING_SIGNER_KEY ??
-  "0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a") as Hex;
-
-interface QuestionFixtures {
-  creator: Address;
-  markets: Array<{ conditionId: Hex; questionId: Hex; title: string }>;
-}
+const HUNTER_PK = agentKey("HUNTER_AGENT_KEY", "0x47e179ec197488593b187f80a00eb0da91f1b9d0b13f8733639f19c30a34926a");
+// FastChallengeArbitrator ruling signer: on mainnet a separate key that must come from env (RULING_SIGNER_KEY).
+const RULING_SIGNER_PK = agentKey(
+  "RULING_SIGNER_KEY",
+  "0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a"
+);
 
 const seen = new Set<string>();
 
 async function scanOnce(dryRun: boolean, qData: QuestionFixtures) {
   const deployments = loadDeployments();
   const publicClient = makePublicClient();
-  const { wallet } = makeWalletClient(HUNTER_PK);
-  const rulingAccount = privateKeyToAccount(RULING_SIGNER_PK);
+  const { account: hunterAccount, wallet } = makeWalletClient(HUNTER_PK);
+  const hunterAddress = hunterAccount.address;
   const qByCond = new Map(qData.markets.map((m) => [m.conditionId.toLowerCase(), m]));
 
   const count = await publicClient.readContract({
@@ -59,6 +59,15 @@ async function scanOnce(dryRun: boolean, qData: QuestionFixtures) {
       functionName: "getEdge",
       args: [edgeId],
     });
+
+    // Resume: an edge this hunter challenged whose ruling/resolve did not complete (e.g. mainnet tx failure).
+    if ((edge.state === 2 || edge.state === 4) && edge.challenger.toLowerCase() === hunterAddress.toLowerCase()) {
+      seen.add(edgeId.toLowerCase());
+      if (dryRun) continue;
+      console.log(JSON.stringify({ agent: "hunter", action: "resume_challenge", edgeId, state: edge.state }));
+      await ruleAndResolve(edgeId, true, null);
+      continue;
+    }
 
     // Only audit PROPOSED (state == 1) edges inside warmup
     if (edge.state !== 1) continue;
@@ -107,11 +116,19 @@ async function scanOnce(dryRun: boolean, qData: QuestionFixtures) {
     }
 
     // 1. Hunter approves $5 challenge bond and submits challengeEdge
+    //    (fork: original $50 blanket approval; mainnet: exact arbitrator bond)
+    const approveAmount = IS_MAINNET
+      ? await publicClient.readContract({
+          address: deployments.fastChallengeArbitrator,
+          abi: FAST_ARBITRATOR_ABI,
+          functionName: "bondAmount",
+        })
+      : 50_000_000n;
     const appTx = await wallet.writeContract({
       address: deployments.usdcE,
       abi: ERC20_ABI,
       functionName: "approve",
-      args: [deployments.implicationRegistry, 50_000_000n],
+      args: [deployments.implicationRegistry, approveAmount],
     });
     await publicClient.waitForTransactionReceipt({ hash: appTx });
 
@@ -126,61 +143,118 @@ async function scanOnce(dryRun: boolean, qData: QuestionFixtures) {
       JSON.stringify({ agent: "hunter", action: "challenge_edge", edgeId, trapClass: audit.trapClass, tx: chalTx })
     );
 
-    // 2. Independent DemoArbiter (rulingSigner) signs FastChallengeRuling and submits it
-    const updated = await publicClient.readContract({
-      address: deployments.implicationRegistry,
-      abi: REGISTRY_ABI,
-      functionName: "getEdge",
-      args: [edgeId],
-    });
+    // 2 + 3. Independent DemoArbiter (rulingSigner) rules for the challenger; settle and collect the slash.
+    await ruleAndResolve(edgeId, true, audit.trapClass ?? null);
+  }
+}
+
+/**
+ * Usage:
+ *   hunter [-- --dry-run] [--watch]            audit PROPOSED edges, challenge traps, rule + slash
+ *   hunter -- --rule <edgeId> <true|false>     manual ruling by RULING_SIGNER_KEY (false = reject a griefing challenger)
+ *
+ * Signs a FastChallengeRuling with RULING_SIGNER_KEY over the arbitration's stored witnessHash,
+ * submits it (gas paid by the hunter wallet; the signature is what authorizes), then resolveChallenge().
+ * challengerWon=false lets the ruling signer reject a griefing challenge.
+ */
+async function ruleAndResolve(edgeId: Hex, challengerWon: boolean, trapClass: string | null) {
+  const deployments = loadDeployments();
+  const publicClient = makePublicClient();
+  const { wallet } = makeWalletClient(HUNTER_PK);
+  const rulingAccount = privateKeyToAccount(RULING_SIGNER_PK);
+  if (rulingAccount.address.toLowerCase() !== deployments.rulingSigner.toLowerCase()) {
+    throw new Error(`RULING_SIGNER_KEY address ${rulingAccount.address} != deployed rulingSigner ${deployments.rulingSigner}`);
+  }
+
+  const edge = await publicClient.readContract({
+    address: deployments.implicationRegistry,
+    abi: REGISTRY_ABI,
+    functionName: "getEdge",
+    args: [edgeId],
+  });
+  if (edge.state !== 2 && edge.state !== 4) {
+    throw new Error(`Edge ${edgeId} is in state ${edge.state}; rulings apply to CHALLENGED (2) or FROZEN (4) edges only.`);
+  }
+
+  const [settled, prevWon] = await publicClient.readContract({
+    address: deployments.fastChallengeArbitrator,
+    abi: FAST_ARBITRATOR_ABI,
+    functionName: "getArbitrationResult",
+    args: [edge.arbitrationId],
+  });
+  if (settled) {
+    console.log(
+      JSON.stringify({ agent: "demo_arbiter", action: "ruling_already_settled", edgeId, challengerWon: prevWon, tx: null })
+    );
+  } else {
     const rulingSig = await signFastChallengeRuling(
       rulingAccount,
       deployments.fastChallengeArbitrator,
       deployments.chainId,
-      updated.arbitrationId,
-      true,
-      witnessHash
+      edge.arbitrationId,
+      challengerWon,
+      edge.witnessHash
     );
     const ruleTx = await wallet.writeContract({
       address: deployments.fastChallengeArbitrator,
       abi: FAST_ARBITRATOR_ABI,
       functionName: "submitRuling",
-      args: [updated.arbitrationId, true, rulingSig],
+      args: [edge.arbitrationId, challengerWon, rulingSig],
     });
     await publicClient.waitForTransactionReceipt({ hash: ruleTx });
     console.log(
-      JSON.stringify({ agent: "demo_arbiter", action: "submit_ruling", edgeId, trapClass: audit.trapClass, tx: ruleTx })
-    );
-
-    // 3. Settle challenge and collect $5 net slashing bounty
-    const resTx = await wallet.writeContract({
-      address: deployments.implicationRegistry,
-      abi: REGISTRY_ABI,
-      functionName: "resolveChallenge",
-      args: [edgeId],
-    });
-    await publicClient.waitForTransactionReceipt({ hash: resTx });
-    console.log(
-      JSON.stringify({ agent: "hunter", action: "slash_settled", edgeId, trapClass: audit.trapClass, tx: resTx })
+      JSON.stringify({ agent: "demo_arbiter", action: "submit_ruling", edgeId, challengerWon, trapClass, tx: ruleTx })
     );
   }
+
+  const resTx = await wallet.writeContract({
+    address: deployments.implicationRegistry,
+    abi: REGISTRY_ABI,
+    functionName: "resolveChallenge",
+    args: [edgeId],
+  });
+  await publicClient.waitForTransactionReceipt({ hash: resTx });
+  console.log(
+    JSON.stringify({
+      agent: "hunter",
+      action: (settled ? prevWon : challengerWon) ? "slash_settled" : "challenge_rejected",
+      edgeId,
+      trapClass,
+      tx: resTx,
+    })
+  );
 }
 
 async function main() {
-  const dryRun = process.argv.includes("--dry-run");
-  const watch = process.argv.includes("--watch");
+  const args = process.argv.slice(2).filter((a) => a !== "--");
+  const dryRun = args.includes("--dry-run");
+  const watch = args.includes("--watch");
 
-  const dir = path.dirname(fileURLToPath(import.meta.url));
-  const fixturesPath = path.resolve(dir, "../../../packages/shared/src/fixtures/fork-questions.json");
-  const qData = JSON.parse(fs.readFileSync(fixturesPath, "utf8")) as QuestionFixtures;
+  await assertRpcChain();
+
+  // Manual ruling: hunter -- --rule <edgeId> <true|false>
+  const ruleIdx = args.indexOf("--rule");
+  if (ruleIdx >= 0) {
+    const edgeId = args[ruleIdx + 1] as Hex | undefined;
+    const won = args[ruleIdx + 2];
+    if (!edgeId || !/^0x[0-9a-fA-F]{64}$/.test(edgeId) || (won !== "true" && won !== "false")) {
+      throw new Error("Usage: hunter -- --rule <edgeId> <true|false>   (true = challenger wins, false = reject challenge)");
+    }
+    await ruleAndResolve(edgeId, won === "true", null);
+    return;
+  }
+  // Fork: fork-questions.json; Mainnet (CHAIN_ID=137): mainnet-questions.json
+  const qData = loadChainFixtures(CHAIN_ID).questions;
 
   await scanOnce(dryRun, qData);
 
   if (watch) {
     console.log(JSON.stringify({ agent: "hunter", action: "watch_started", edgeId: null, trapClass: null, tx: null }));
-    setInterval(() => {
-      scanOnce(dryRun, qData).catch((err) => console.error("[HunterAgent watch error]", err));
-    }, 5_000);
+    // Sequential loop (no overlapping scans while mainnet txs confirm).
+    for (;;) {
+      await new Promise((r) => setTimeout(r, 5_000));
+      await scanOnce(dryRun, qData).catch((err) => console.error("[HunterAgent watch error]", err));
+    }
   }
 }
 

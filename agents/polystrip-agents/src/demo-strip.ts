@@ -1,9 +1,9 @@
 import type { Hex } from "viem";
 import { CTF_ABI, ERC20_ABI, REGISTRY_ABI, VAULT_ABI, loadDeployments } from "@polystrip/shared";
-import { makePublicClient, makeWalletClient } from "./clients.js";
+import { IS_MAINNET, agentKey, assertRpcChain, makePublicClient, makeWalletClient } from "./clients.js";
 
-const TRADER_PK = (process.env.TRADER_KEY ??
-  "0x92db14e403b83dfe3df233f83dfa3a0d7096f21ca9b0d6d6b8d88b2b4ec1564e") as Hex;
+// Mainnet: TRADER_KEY required from env (Anvil keys refused) for the CLI live-demo path.
+const TRADER_PK = agentKey("TRADER_KEY", "0x92db14e403b83dfe3df233f83dfa3a0d7096f21ca9b0d6d6b8d88b2b4ec1564e");
 
 /**
  * Trader demo helper:
@@ -19,13 +19,15 @@ async function main() {
   const edgeId = args.find((a) => a.startsWith("0x")) as Hex | undefined;
   const claimMode = args.includes("--claim");
   const amtArg = args.find((a) => /^\d+$/.test(a));
-  const amount = BigInt(amtArg ?? "10000000");
+  // Mainnet default is the $5 minStrip: edge cap is <= 2x a small Junior tranche (~$8-10), so 10 shares would exceed it.
+  const amount = BigInt(amtArg ?? (IS_MAINNET ? "5000000" : "10000000"));
 
   if (!edgeId) {
     console.error("Usage: tsx src/demo-strip.ts <edgeId> [amount6Dec | --claim]");
     process.exit(1);
   }
 
+  await assertRpcChain();
   const deployments = loadDeployments();
   const publicClient = makePublicClient();
   const { account, wallet } = makeWalletClient(TRADER_PK);
@@ -66,6 +68,20 @@ async function main() {
     functionName: "getEdge",
     args: [edgeId],
   });
+
+  if (IS_MAINNET) {
+    if (edge.state !== 3) throw new Error(`Edge state ${edge.state} is not ACTIVE (3); strip() would revert.`);
+    if (amount > edge.maxCapacityUsdc) {
+      throw new Error(`amount ${amount} exceeds edge maxCapacityUsdc ${edge.maxCapacityUsdc}; pass a smaller amount.`);
+    }
+    const bal = await publicClient.readContract({
+      address: deployments.usdcE,
+      abi: ERC20_ABI,
+      functionName: "balanceOf",
+      args: [account.address],
+    });
+    if (bal < amount * 2n) throw new Error(`Trader USDC.e ${bal} < ${amount * 2n} needed to split both legs.`);
+  }
 
   // 1. Approve USDC.e to CTF and split both legs
   const appUsdc = await wallet.writeContract({
