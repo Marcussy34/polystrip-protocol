@@ -18,13 +18,15 @@ const TABS = [
   { href: '/stress', label: 'Stress Test' },
 ];
 
-/** Floor slab + spread slab joined by a perforation: the strip, as a mark. */
+/** Perforated ticket: the pair is the ticket, the spread stub tears off along the perforation. */
 function Logo() {
   return (
-    <svg aria-hidden width="30" height="30" viewBox="0 0 30 30">
-      <rect x="1" y="5" width="20" height="20" rx="2" fill="#0f3933" />
-      <rect x="23" y="5" width="6" height="20" rx="1.5" fill="#97fce3" stroke="#0b1f1a" />
-      <path d="M22 3v24" stroke="#0b1f1a" strokeWidth="1.5" strokeDasharray="2.5 2" />
+    <svg aria-hidden width="30" height="30" viewBox="0 0 256 256">
+      <path
+        fill="#0f3933"
+        d="M36 52H164V78a14 14 0 0 0 0 28V118a14 14 0 0 0 0 28V158a14 14 0 0 0 0 28V212H36a12 12 0 0 1-12-12V64a12 12 0 0 1 12-12Z"
+      />
+      <rect x="184" y="32" width="48" height="160" rx="10" fill="#97fce3" stroke="#0b1f1a" strokeWidth="10" />
     </svg>
   );
 }
