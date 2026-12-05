@@ -1,14 +1,19 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy, ExternalLink } from 'lucide-react';
+import { explorerAddress, explorerTx } from '@/lib/chain';
 import { cn } from '@/lib/cn';
 import { short } from '@/lib/format';
 
-/** Shortened hex; click copies the full value. */
-export function CopyHex({ value, head = 6, tail = 4, className }: { value: string; head?: number; tail?: number; className?: string }) {
+/**
+ * Shortened hex; click copies the full value. With `link`, adds a PolygonScan link on chain 137
+ * (no link on the fork or for `mock:` hashes).
+ */
+export function CopyHex({ value, head = 6, tail = 4, className, link }: { value: string; head?: number; tail?: number; className?: string; link?: 'tx' | 'address' }) {
   const [done, setDone] = useState(false);
-  return (
+  const href = link === 'tx' ? explorerTx(value) : link === 'address' ? explorerAddress(value) : null;
+  const copy = (
     <button
       type="button"
       title={`${value}\nClick to copy`}
@@ -23,6 +28,29 @@ export function CopyHex({ value, head = 6, tail = 4, className }: { value: strin
       {short(value, head, tail)}
       {done ? <Check className="size-3 text-emerald" /> : <Copy className="size-3 text-dim opacity-0 transition-opacity group-hover:opacity-100" />}
     </button>
+  );
+  if (!href) return copy;
+  return (
+    <span className="inline-flex items-center gap-1">
+      {copy}
+      <ExplorerLink href={href} />
+    </span>
+  );
+}
+
+/** Small "PolygonScan ↗" link in the ledger style. */
+export function ExplorerLink({ href, label = 'PolygonScan' }: { href: string; label?: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={(e) => e.stopPropagation()}
+      className="num inline-flex items-center gap-0.5 text-[13px] text-dim underline decoration-dotted underline-offset-4 hover:text-ink"
+    >
+      {label}
+      <ExternalLink className="size-3" />
+    </a>
   );
 }
 

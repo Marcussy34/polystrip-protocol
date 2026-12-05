@@ -7,8 +7,8 @@ import { HudCard, StatusChip } from '@/components/hud';
 import { chipFor } from '@/components/markets/PairCard';
 
 /** Keeps protocol order (newest first) so a pair never jumps when its state changes. */
-export function EdgeQueue({ edges, selected, onSelect, now, onClean, cleanBusy }: {
-  edges: Edge[]; selected?: Hex; onSelect: (id: Hex) => void; now: number; onClean: () => void; cleanBusy: boolean;
+export function EdgeQueue({ edges, selected, onSelect, now, onClean, cleanBusy, cleanDisabled = false }: {
+  edges: Edge[]; selected?: Hex; onSelect: (id: Hex) => void; now: number; onClean: () => void; cleanBusy: boolean; cleanDisabled?: boolean;
 }) {
   return (
     <HudCard
@@ -16,7 +16,7 @@ export function EdgeQueue({ edges, selected, onSelect, now, onClean, cleanBusy }
       className="self-start"
       bodyClassName="p-0"
       right={
-        <button onClick={onClean} disabled={cleanBusy} className="h-10 rounded-md border border-ink bg-raised px-3.5 text-[14px] font-medium text-ink hover:bg-panel disabled:text-dim">
+        <button onClick={onClean} disabled={cleanBusy || cleanDisabled} title={cleanDisabled ? 'Mainnet: the Discovery agent CLI proposes pairs' : undefined} className="h-10 rounded-md border border-ink bg-raised px-3.5 text-[14px] font-medium text-ink hover:bg-panel disabled:text-dim">
           {cleanBusy ? 'Proposing…' : '+ Clean pair'}
         </button>
       }

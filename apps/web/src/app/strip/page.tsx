@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
-import fx from '@shared/fixtures/fork-quotes.json';
+import { fx } from '@/lib/fixtures';
 import { useSearchParams } from 'next/navigation';
 import { ONE, hundredDollarCompare, netCost, pairCost, payoutMultiple, previewStrip } from '@shared/math';
 import { cn } from '@/lib/cn';
@@ -14,6 +14,13 @@ import { PreviewStep } from '@/components/strip/PreviewStep';
 import { UnwindSection } from '@/components/strip/UnwindCard';
 import { SettlementSection } from '@/components/strip/SettlementCard';
 import { V4ExitCard } from '@/components/strip/V4ExitCard';
+import { ResolutionStatus } from '@/components/strip/ResolutionStatus';
+
+/** Snapshot CLOB bids for a pair (mainnet fixture only; the fork has none). */
+function bidsFor(pairId: string): { bidYesB: bigint; bidNoA: bigint } | undefined {
+  const p = fx.pairs.find((x) => x.id === pairId);
+  return p?.bidYesB !== undefined && p.bidNoA !== undefined ? { bidYesB: BigInt(p.bidYesB), bidNoA: BigInt(p.bidNoA) } : undefined;
+}
 
 function Strip() {
   const search = useSearchParams();
@@ -99,7 +106,7 @@ function Strip() {
           {!stripped && <p className="mb-3 text-[16px] text-dim">Unlocks after you strip.</p>}
           {edge && sel && params && (
             <div className="flex flex-col gap-5">
-              <UnwindSection edgeId={edge.id} spread={spread} cost={sel.c} solverFeeBps={params.solverFeeBps} />
+              <UnwindSection edgeId={edge.id} spread={spread} cost={sel.c} solverFeeBps={params.solverFeeBps} bids={bidsFor(sel.q.pairId)} />
               <div className="border-t border-dashed border-edge pt-5">
                 <SettlementSection edgeId={edge.id} spread={spread} />
               </div>
@@ -107,6 +114,10 @@ function Strip() {
           )}
         </HudCard>
       </div>
+
+      {edge && <ResolutionStatus edgeId={edge.id} />}
+
+      {fx.snapshot && <p className="num text-[14px] text-dim">Pair prices: {fx.snapshotLabel ?? 'snapshot fixture'}. Advances, payouts and resolution are onchain reads.</p>}
 
       <V4ExitCard />
     </div>

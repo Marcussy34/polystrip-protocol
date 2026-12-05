@@ -1,0 +1,66 @@
+{
+  "_note": "Polygon Mainnet (137) web pairs list (Dec 5 / Dec 6 / Dec 7). Legs come from packages/shared/src/fixtures/mainnet-questions.json. askYesB / askNoA here are PLACEHOLDERS: src/lib/fixtures.ts overrides them with agent B's CLOB snapshot (packages/shared/src/fixtures/mainnet-quotes.json, keyed legA=>legB). tMax = expectedEnd + 172800s (2-day dispute buffer, matching the agents' mainnet disputeBuffer).",
+  "snapshot": true,
+  "snapshotLabel": "placeholder snapshot prices, not live CLOB",
+  "rAnnualBps": 1000,
+  "feeBps": 25,
+  "solverFeeBps": 100,
+  "warmupSeconds": 300,
+  "adapter": "0x65070BE91477460D8A7AeEb94ef92fe056C2f2A7",
+  "pairs": [
+    {
+      "id": "eth-dec5-1500-1400",
+      "label": "ETH > $1,500 ⇒ ETH > $1,400 (Dec 5)",
+      "tMax": 1796662800,
+      "askYesB": 600000,
+      "askNoA": 520000,
+      "legA": "eth-dec5-1500",
+      "legB": "eth-dec5-1400",
+      "asset": "ETH",
+      "plain": "If ETH ends above $1,500 on Dec 5, it also ends above $1,400 on Dec 5"
+    },
+    {
+      "id": "eth-dec6-1500-1400",
+      "label": "ETH > $1,500 ⇒ ETH > $1,400 (Dec 6)",
+      "tMax": 1796749200,
+      "askYesB": 600000,
+      "askNoA": 520000,
+      "legA": "eth-dec6-1500",
+      "legB": "eth-dec6-1400",
+      "asset": "ETH",
+      "plain": "If ETH ends above $1,500 on Dec 6, it also ends above $1,400 on Dec 6"
+    },
+    {
+      "id": "eth-dec7-1500-1400",
+      "label": "ETH > $1,500 ⇒ ETH > $1,400 (Dec 7)",
+      "tMax": 1796835600,
+      "askYesB": 600000,
+      "askNoA": 530000,
+      "legA": "eth-dec7-1500",
+      "legB": "eth-dec7-1400",
+      "asset": "ETH",
+      "plain": "If ETH ends above $1,500 on Dec 7, it also ends above $1,400 on Dec 7"
+    }
+  ],
+  "careless": {
+    "id": "eth-dec7-1500-dec6-1400-trap",
+    "label": "ETH > $1,500 (Dec 7) ⇒ ETH > $1,400 (Dec 6)",
+    "legA": "eth-dec7-1500",
+    "legB": "eth-dec6-1400",
+    "asset": "ETH",
+    "plain": "If ETH ends above $1,500 on Dec 7, it also ends above $1,400 on Dec 6",
+    "quotePairId": "eth-dec6-1500-1400"
+  },
+  "stress": {
+    "pairId": "eth-dec6-1500-1400",
+    "prewarmedPairs": 0,
+    "lender": {
+      "collateralUsd": 100,
+      "leverage": 2,
+      "liqLtvBps": 7700
+    },
+    "crashPct": 45
+  },
+  "bondUsd": 5,
+  "capacityUsd": 50
+}

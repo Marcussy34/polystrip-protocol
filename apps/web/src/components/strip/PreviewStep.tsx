@@ -8,11 +8,13 @@ import { useAction, useP } from '@/hooks/useProtocol';
 import type { Balances, Edge, Quote, Source } from '@/lib/protocol';
 import { ErrorLine, HudCard, NeonButton, SourceRow, TxCard } from '@/components/hud';
 import { StepTitle, type StepState } from './StepTitle';
+import { IS_MAINNET } from '@/lib/chain';
 
 const MIN = 5;
 
 export function PreviewStep({ edge, quote, bal, state, onStripped }: { edge?: Edge; quote?: Quote; bal?: Balances; state: StepState; onStripped?: () => void }) {
-  const [input, setInput] = useState('10');
+  // Mainnet spends real USDC.e: default to the 5-pair minimum. Fork demo keeps 10.
+  const [input, setInput] = useState(IS_MAINNET ? '5' : '10');
   const amount = parseShares(input);
   const valid = amount >= BigInt(MIN) * ONE;
   const { data: pv } = useP(['preview', edge?.id, amount.toString()], (p) => p.previewStrip(edge!.id, amount), !!edge && valid);

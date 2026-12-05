@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { MOCK, handle, mockResponse, rpc } from '@/lib/server/demo';
+import { MOCK, handle, mockResponse, rpc, mainnetForbidden } from '@/lib/server/demo';
 
 export const runtime = 'nodejs';
 
@@ -9,6 +9,8 @@ export const runtime = 'nodejs';
  * immediately re-taking a fresh evm_snapshot so Reset can be clicked repeatedly.
  */
 export async function POST() {
+  const forbidden = mainnetForbidden('reset');
+  if (forbidden) return forbidden;
   return handle(async () => {
     if (MOCK) return mockResponse(['evm_revert']);
     const root = path.resolve(process.cwd(), process.env.REPO_ROOT ?? '../..');

@@ -3,13 +3,14 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import type { Hex } from 'viem';
-import fx from '@shared/fixtures/fork-quotes.json';
+import { fx } from '@/lib/fixtures';
 import { useAction, useChainNow, useP } from '@/hooks/useProtocol';
 import { ErrorLine, NeonButton } from '@/components/hud';
 import { EdgeQueue } from '@/components/audit/EdgeQueue';
 import { RuleDiff } from '@/components/audit/RuleDiff';
 import { WitnessPanel } from '@/components/audit/WitnessPanel';
 import { BondReadout } from '@/components/audit/BondReadout';
+import { IS_MAINNET } from '@/lib/chain';
 
 function Audit() {
   const now = useChainNow();
@@ -36,7 +37,7 @@ function Audit() {
 
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-6">
-      <EdgeQueue edges={edges} selected={edge?.id} onSelect={setSelected} now={now} onClean={() => clean.run()} cleanBusy={clean.isPending} />
+      <EdgeQueue edges={edges} selected={edge?.id} onSelect={setSelected} now={now} onClean={() => clean.run()} cleanBusy={clean.isPending} cleanDisabled={IS_MAINNET} />
 
       <div className="flex min-w-0 flex-col gap-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -45,13 +46,13 @@ function Audit() {
             <h1 className="font-[family-name:var(--font-hero)] text-[40px] font-normal leading-[1.05] tracking-[-0.8px] [text-wrap:balance]">{edge?.plain ?? 'Select a pair'}</h1>
           </div>
           <div className="flex flex-wrap gap-2.5">
-            <NeonButton accent="amber" variant="ghost" busy={careless.isPending} disabled={careless.blocked} onClick={() => careless.run()}>
+            <NeonButton accent="amber" variant="ghost" busy={careless.isPending} disabled={careless.blocked || IS_MAINNET} onClick={() => careless.run()}>
               Run careless proposal
             </NeonButton>
             <NeonButton
               accent="violet"
               busy={hunter.isPending}
-              disabled={!canAudit || hunter.blocked}
+              disabled={!canAudit || hunter.blocked || IS_MAINNET}
               onClick={() => {
                 if (!edge) return;
                 setSelected(edge.id);
@@ -62,6 +63,11 @@ function Audit() {
             </NeonButton>
           </div>
         </div>
+        {IS_MAINNET && (
+          <p className="num text-[14px] text-dim">
+            On Polygon Mainnet the Discovery and Hunter agents run as local CLIs with their own keys (the hosted app holds none). Proposals, challenges and slashes appear here from onchain events.
+          </p>
+        )}
         <ErrorLine error={careless.error ?? hunter.error ?? clean.error} />
 
         {edge && <RuleDiff edge={edge} trapClass={audit?.witness?.trapClass} primary />}

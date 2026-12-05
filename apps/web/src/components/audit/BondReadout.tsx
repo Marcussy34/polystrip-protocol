@@ -35,7 +35,7 @@ export function BondReadout({ bond, stake }: { bond?: Bond; stake?: bigint }) {
             <Details label="transactions">
               {bond.txs.map((t) => (
                 <span key={t.hash + t.label} className="flex items-center gap-2">
-                  {t.label} · block {t.block.toLocaleString('en-US')} <CopyHex value={t.hash} />
+                  {t.label} · block {t.block.toLocaleString('en-US')} <CopyHex value={t.hash} link="tx" />
                 </span>
               ))}
             </Details>

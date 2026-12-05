@@ -8,7 +8,7 @@ export function TxCard({ tx, accent = 'emerald' }: { tx: TxRef; accent?: 'emeral
       <div className="num flex items-center justify-between gap-3">
         <span style={{ color: `var(--color-${accent === 'cyan' ? 'ink' : accent})` }}>✓ {tx.label}</span>
         <span className="text-dim">block {tx.block.toLocaleString('en-US')}</span>
-        <CopyHex value={tx.hash} head={8} tail={4} />
+        <CopyHex value={tx.hash} head={8} tail={4} link="tx" />
       </div>
       <Details>
         <span>tx {tx.hash}</span>

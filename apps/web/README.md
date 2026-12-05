@@ -3,6 +3,8 @@
 Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS v4, viem + wagmi + TanStack Query, and recharts (crash chart). Uses the paper-ledger visual theme (Spectral + IBM Plex fonts) shipped in PR #1 (`feat/ledger-ui`).
 
 ```bash
+# Run the scripts with the local binaries (pnpm --filter can trigger a workspace auto-install):
+#   ./node_modules/.bin/next build | ./node_modules/.bin/vitest run | ./node_modules/.bin/tsc --noEmit
 cp .env.example .env.local
 pnpm --filter web dev             # http://localhost:3000
 pnpm --filter web build
@@ -19,6 +21,20 @@ pnpm --filter web check:literals  # acceptance grep: must print nothing
    - Deployed live (e.g., Vercel) pointing at Polygon Mainnet (`NEXT_PUBLIC_CHAIN_ID=137`) and verified contracts against real Polymarket V1 CTF (`0x4D97...`), `UmaCtfAdapter` (`0x6507...`), and Uniswap v4 `PoolManager` (`0x6736...`).
    - **Wallet security on Mainnet:** Never set or read `NEXT_PUBLIC_DEMO_TRADER_KEY` on Chain ID `137`. Trader actions (`strip`, gasless EIP-712 `UnwindIntent` + `ERC20Permit` signing, and `claimSpread`) must sign through a connected browser wallet via `wagmi`.
    - **Mainnet UI requirements:** Chunked `eth_getLogs` from `deployBlock` (for Polygon RPC block-range limits), clickable PolygonScan links on every tx hash and contract address, live `UmaCtfAdapter` resolution status on `/strip`, and gating fork-only actions (`Reset demo`, forced `reportPayouts`, and Beat 3 `/stress` counterfactual harness) to Chain ID `31337`.
+
+## Chain Selection (`NEXT_PUBLIC_CHAIN_ID`)
+
+| | `31337` (default, fork) | `137` (live Polygon Mainnet) |
+| --- | --- | --- |
+| `@deployments` (webpack alias in `next.config.ts`) | `packages/shared/src/deployments.json` | `packages/shared/src/deployments.mainnet.json` (or `DEPLOYMENTS_MAINNET_PATH`); build fails if missing, wrong `chainId`, or no `deployBlock` |
+| Trader signer | Anvil demo key (`NEXT_PUBLIC_DEMO_TRADER_KEY`) | connected wagmi wallet; build aborts if `NEXT_PUBLIC_DEMO_TRADER_KEY` is set |
+| RPC | `http://127.0.0.1:8545` | `NEXT_PUBLIC_RPC_URL` required (browser-visible, use a rate-limited public key) |
+| Event reads | chunked `eth_getLogs` from `forkBlock`, no cache (Reset demo must drop reverted logs) | chunked `eth_getLogs` from `deployBlock` (`NEXT_PUBLIC_LOG_CHUNK_BLOCKS`, default 2,000), retry + window halving, cached below a 32-block reorg margin |
+| `/api/demo/*` | Anvil agents, solver, keeper, forced resolve, reset, crash | **all 403**; the hosted app holds no private keys, agents run as CLIs |
+| Unwind | demo key signs, server Solver fills | wallet signs `UnwindIntent` + permit; UI copies the JSON for `solver --intent` (never signs `minUsdcOut = 0`) |
+| `settleEdge` / v4 exit swap | server route | wallet-signed in the browser |
+| Pairs fixture (`src/lib/fixtures.ts`) | `shared-draft/fixtures/fork-quotes.json` | `shared-draft/fixtures/mainnet-quotes.json` (Dec 5 / 6 / 7, **placeholder snapshot prices**) + legs from `packages/shared/src/fixtures/mainnet-questions.json` |
+| `/stress` | Beat 3 harness | notice: Beat 3 runs on the labelled Anvil fork |
 
 ## Current Layout
 
@@ -39,8 +55,11 @@ src/
   hooks/useProtocol.ts        useP (reads), useAction (writes + network guard), useChainNow
   lib/
     protocol.ts               getProtocol() -> mockProtocol | forkProtocol (NEXT_PUBLIC_MOCK_MODE)
-    protocol/{types,mock,fork,demoClient}.ts
-    chain.ts                  viem + wagmi chain config
+    protocol/{types,mock,onchain,logs,demoClient}.ts   onchain = fork (31337) + mainnet (137)
+    chain.ts                  viem + wagmi chain config, IS_MAINNET, explorerTx / explorerAddress
+    fixtures.ts               chain-selected pairs/quotes fixture
+    v4.ts                     Uniswap v4 exit swap args (browser on 137, server on fork)
+    solverIntent.ts           signed-intent JSON for the mainnet Solver CLI
     server/{demo,forkActions}.ts
     shared-draft/             math.ts, math.test.ts, fixtures/fork-quotes.json
 ```

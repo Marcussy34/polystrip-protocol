@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { MoreHorizontal, RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { MOCK_MODE, demoTrader } from '@/lib/chain';
+import { CHAIN_LABEL, IS_MAINNET, MOCK_MODE, demoTrader } from '@/lib/chain';
+import { WalletButton } from './WalletButton';
 import { toNum, usdN } from '@/lib/format';
 import { useAction, useP } from '@/hooks/useProtocol';
 import { CopyHex, Ticker } from '@/components/hud';
@@ -45,11 +46,13 @@ function Menu() {
       {open && (
         <div className="absolute right-0 top-12 z-30 w-64 rounded-md border border-ink bg-raised p-1 shadow-[4px_4px_0_0_var(--color-ink)]">
           <button
-            disabled={reset.isPending}
+            disabled={reset.isPending || IS_MAINNET}
+            title={IS_MAINNET ? 'Fork only: evm_revert does not exist on Polygon Mainnet' : undefined}
             onClick={() => reset.run().then(() => setOpen(false))}
             className="flex min-h-11 w-full items-center gap-2 rounded px-3 text-left text-[15px] text-ink hover:bg-panel disabled:opacity-50"
           >
             <RotateCcw className="size-4 text-crimson" /> {reset.isPending ? 'Resetting…' : 'Reset demo'}
+            {IS_MAINNET && <span className="num ml-auto text-[13px] text-dim">fork only</span>}
           </button>
           {demoTrader && (
             <div className="flex items-center justify-between gap-2 border-t border-dashed border-edge px-3 py-2.5 text-[14px] text-dim">
@@ -91,8 +94,9 @@ export function TopNav() {
         <div className="ml-auto flex items-center gap-3">
           <span className="num inline-flex h-9 items-center gap-2 rounded-md border border-ink bg-raised px-3 text-[14px] text-ink">
             <span className={cn('size-2.5 rounded-full', MOCK_MODE ? 'animate-pulse-dot bg-crimson' : 'bg-mint ring-2 ring-cyan')} />
-            Polygon Fork{MOCK_MODE && <span className="text-crimson"> · MOCK</span>}
+            {IS_MAINNET ? CHAIN_LABEL : 'Polygon Fork'}{MOCK_MODE && <span className="text-crimson"> · MOCK</span>}
           </span>
+          <WalletButton />
           <span className="num text-[14px] text-dim">
             TVL <Ticker value={tvl} format={usdN} flash="cyan" className="text-ink" />
           </span>

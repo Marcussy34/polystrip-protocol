@@ -6,11 +6,14 @@ import { settle } from '@shared/math';
 import { pairs, usd } from '@/lib/format';
 import { useAction, useP } from '@/hooks/useProtocol';
 import { ErrorLine, NeonButton, SourceRow, TxCard } from '@/components/hud';
+import { IS_MAINNET } from '@/lib/chain';
+import { outcomeWord } from './ResolutionStatus';
 
 // Demo spread world: A resolves NO, B resolves YES.
 const A_PAYOUT: [number, number] = [0, 1];
 const B_PAYOUT: [number, number] = [1, 0];
-const STEPS = ['Resolve both markets', 'Settle with the vault', 'Claim your payout'];
+// Mainnet: step 1 cannot be forced; it completes when Polymarket's UmaCtfAdapter reports both legs.
+const STEPS = [IS_MAINNET ? 'Wait for UMA resolution' : 'Resolve both markets', 'Settle with the vault', 'Claim your payout'];
 
 /** Settlement: three buttons, only the next one is lit. */
 export function SettlementSection({ edgeId, spread }: { edgeId: Hex; spread: bigint }) {
@@ -43,7 +46,7 @@ export function SettlementSection({ edgeId, spread }: { edgeId: Hex; spread: big
             accent={i === step && !none ? (i === 2 ? 'emerald' : 'cyan') : 'cyan'}
             variant={i === step && !none ? 'solid' : 'ghost'}
             busy={actions[i].isPending}
-            disabled={i !== step || none || actions[i].blocked}
+            disabled={i !== step || none || actions[i].blocked || (IS_MAINNET && i === 0)}
             onClick={() => actions[i].run(edgeId)}
           >
             {i < step ? '✓ ' : `${i + 1} · `}
@@ -52,7 +55,8 @@ export function SettlementSection({ edgeId, spread }: { edgeId: Hex; spread: big
         ))}
       </div>
       <div className="mt-2">
-        {resolved && <SourceRow label="Outcome" value={<span className="num">A: NO · B: YES</span>} source="event" />}
+        {resolved && <SourceRow label="Outcome" value={<span className="num">A: {outcomeWord(res?.A)} · B: {outcomeWord(res?.B)}</span>} source="onchain" />}
+        {IS_MAINNET && !resolved && <p className="text-[14px] text-dim">Forced reportPayouts is fork only. Settlement unlocks automatically once UMA resolves both legs.</p>}
         {expected && held.current > 0n && <SourceRow label="Paid out" hint={`for ${pairs(held.current)}`} value={<span className="num">{usd(expected.realized)}</span>} source="fixture" />}
         {expected && held.current > 0n && <SourceRow label="Vault takes its $1.00 per pair" hint={`for ${pairs(held.current)}`} value={<span className="num">{usd(expected.senior)}</span>} source="fixture" />}
         {res?.claimed !== undefined && (

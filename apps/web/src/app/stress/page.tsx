@@ -1,18 +1,49 @@
 'use client';
 
 import type { Hex } from 'viem';
-import fx from '@shared/fixtures/fork-quotes.json';
+import { fx } from '@/lib/fixtures';
 import { ONE, pairCost, payoutMultiple } from '@shared/math';
 import { ratio } from '@/lib/format';
 import { useAction, useP } from '@/hooks/useProtocol';
 import { ErrorLine, HudCard, NeonButton } from '@/components/hud';
 import { FlashCrash } from '@/components/stress/FlashCrash';
 import { AsymmetricSplit } from '@/components/stress/AsymmetricSplit';
+import { IS_MAINNET } from '@/lib/chain';
 
 // Dedicated stress-test pair so /stress can be prepared independently of /strip's eth-1800-1600 flow.
 const STRESS_PAIR_ID = 'eth-1700-1600';
 
 export default function StressPage() {
+  return IS_MAINNET ? <MainnetNotice /> : <ForkStress />;
+}
+
+/**
+ * Beat 3 cannot run on live Polygon: nobody can force a 45% crash or a [1, 1] UMA split, and
+ * MockLendingVault is not deployed on 137. The harness stays on the labelled Anvil fork.
+ */
+function MainnetNotice() {
+  return (
+    <div className="flex flex-col gap-7">
+      <div className="max-w-[780px]">
+        <div className="num mb-1.5 text-[14px] text-dim">Stress test · fork only</div>
+        <h1 className="font-[family-name:var(--font-hero)] text-[40px] font-normal leading-[1.05] tracking-[-0.8px] [text-wrap:balance]">Beat 3 runs on the labelled Anvil fork.</h1>
+      </div>
+      <HudCard title="Disabled on Polygon Mainnet (137)">
+        <div className="flex flex-col gap-3 text-[16px] leading-relaxed text-dim">
+          <p>
+            The counterfactual harness forces a <span className="text-ink">45% flash crash</span> against a 2x lending benchmark and a <span className="text-ink">[1, 1] 50/50 UMA split</span>. Neither can be forced on live
+            Polygon, and the <span className="num text-ink">MockLendingVault</span> benchmark is not deployed on mainnet.
+          </p>
+          <p>
+            Run it against the local fork (chain 31337): <span className="num text-ink">NEXT_PUBLIC_CHAIN_ID=31337 pnpm --filter web dev</span> after <span className="num text-ink">./scripts/deploy-fork.sh</span>. Every screen there carries the simulation banner.
+          </p>
+        </div>
+      </HudCard>
+    </div>
+  );
+}
+
+function ForkStress() {
   const { data: edges = [] } = useP(['edges'], (p) => p.listEdges());
   const { data: quotes = [] } = useP(['quotes'], (p) => p.getQuotes());
   const { data: bal } = useP(['balances'], (p) => p.getBalances());

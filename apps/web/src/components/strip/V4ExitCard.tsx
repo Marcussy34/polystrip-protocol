@@ -3,9 +3,15 @@
 import { useState } from 'react';
 import { ONE } from '@shared/math';
 import { pct } from '@/lib/format';
+import { IS_MAINNET } from '@/lib/chain';
+import { MAINNET_V4_MAX_USDC } from '@/lib/v4';
 import { useAction, useP } from '@/hooks/useProtocol';
 import { CopyHex, ErrorLine, HudCard, NeonButton, TxCard } from '@/components/hud';
 import type { TxRef } from '@/lib/protocol/types';
+
+/** Fork: 2 sPolyUSDC demo swap. Mainnet: real wallet funds, capped at 1 sPolyUSDC (price-limited 1% from par). */
+const SWAP_AMOUNT = IS_MAINNET ? MAINNET_V4_MAX_USDC : 2n * ONE;
+const SWAP_LABEL = IS_MAINNET ? '1' : '2';
 
 /** One row: why it exists, the two live numbers, the fee curve, the swap. */
 export function V4ExitCard() {
@@ -24,10 +30,10 @@ export function V4ExitCard() {
           {hook && (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-dim">
               <span>
-                UtilizationFeeHook <CopyHex value={hook.hookAddress} />
+                UtilizationFeeHook <CopyHex value={hook.hookAddress} link="address" />
               </span>
               <span>
-                PoolManager <CopyHex value={hook.poolManager} />
+                PoolManager <CopyHex value={hook.poolManager} link="address" />
               </span>
             </div>
           )}
@@ -46,11 +52,11 @@ export function V4ExitCard() {
           busy={swap.isPending}
           disabled={swap.blocked}
           onClick={async () => {
-            const tx = await swap.mutateAsync([2n * ONE]);
+            const tx = await swap.mutateAsync([SWAP_AMOUNT]);
             setLastTx(tx);
           }}
         >
-          {swap.isPending ? 'Swapping on v4…' : 'Swap 2 sPolyUSDC → USDC.e'}
+          {swap.isPending ? 'Swapping on v4…' : `Swap ${SWAP_LABEL} sPolyUSDC → USDC.e`}
         </NeonButton>
       </div>
       <ErrorLine error={swap.error} />

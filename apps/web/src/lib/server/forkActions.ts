@@ -30,6 +30,7 @@ import {
 } from '@polystrip/shared';
 import fx from '@shared/fixtures/fork-quotes.json';
 import { rpc } from './demo';
+import { V4_SWAP_ROUTER_ABI, v4ExitSwapArgs } from '@/lib/v4';
 import type { DemoResponse, TxRef } from '@/lib/protocol/types';
 
 const RPC_URL = process.env.RPC_URL ?? process.env.FORK_RPC_URL ?? 'http://127.0.0.1:8545';
@@ -52,6 +53,17 @@ const TRADER_PK = (process.env.TRADER_KEY ??
 
 const forkChain = { ...polygon, id: 31337, name: 'Polygon Fork (Local)' };
 
+/**
+ * Every action in this file is Anvil-fork-only: it signs with Anvil default keys (fallbacks above) and/or
+ * uses anvil_* / evm_* RPCs. On chain 137 the hosted app holds no private keys, so each export refuses to
+ * run (the /api/demo/* routes already return 403 before reaching here; this is defense in depth).
+ */
+function assertFork(action: string) {
+  if (process.env.NEXT_PUBLIC_CHAIN_ID === '137') {
+    throw new Error(`${action} is disabled on Polygon Mainnet (137): the hosted app holds no keys; run the agents CLI instead.`);
+  }
+}
+
 const MOCK_LENDING_ABI = parseAbi([
   'function markPriceUsdc() view returns (uint256)',
   'function currentLtvBps(address borrower) view returns (uint256)',
@@ -60,17 +72,6 @@ const MOCK_LENDING_ABI = parseAbi([
   'function setMockPrice(uint256 newPriceUsdc)',
   'function liquidate(address borrower)',
 ]);
-
-const V4_SWAP_ROUTER_ABI = parseAbi([
-  'struct PoolKey { address currency0; address currency1; uint24 fee; int24 tickSpacing; address hooks; }',
-  'struct SwapParams { bool zeroForOne; int256 amountSpecified; uint160 sqrtPriceLimitX96; }',
-  'struct TestSettings { bool takeClaims; bool settleUsingBurn; }',
-  'function swap(PoolKey key, SwapParams params, TestSettings testSettings, bytes hookData) payable returns (int256)',
-]);
-
-const MIN_SQRT_PRICE_PLUS_1 = 4295128740n;
-const MAX_SQRT_PRICE_MINUS_1 = 1461446703485210103287273052203988822378723970341n;
-const DYNAMIC_FEE_FLAG = 0x800000;
 
 export function loadLiveDeployments(): PolyStripDeployments {
   const file = path.join(REPO_ROOT, 'packages/shared/src/deployments.json');
@@ -91,6 +92,7 @@ async function waitTx(publicClient: ReturnType<typeof makeClients>['publicClient
 }
 
 export async function runCarelessProposal(): Promise<DemoResponse> {
+  assertFork('careless proposal');
   const D = loadLiveDeployments();
   const { publicClient, wallet, account } = makeClients(DISCOVERY_PK);
   const qA = fx.questions['eth-dec5-1800-trap'];
@@ -126,6 +128,7 @@ export async function runCarelessProposal(): Promise<DemoResponse> {
 }
 
 export async function runHunterAudit(edgeId: Hex): Promise<DemoResponse> {
+  assertFork('hunter audit');
   const D = loadLiveDeployments();
   const { publicClient, wallet, account } = makeClients(HUNTER_PK);
   const edge = await publicClient.readContract({
@@ -232,6 +235,7 @@ export async function runHunterAudit(edgeId: Hex): Promise<DemoResponse> {
 }
 
 export async function runCleanEdge(pairId?: string): Promise<DemoResponse> {
+  assertFork('clean edge');
   const D = loadLiveDeployments();
   const { publicClient, wallet, account } = makeClients(DISCOVERY_PK);
   const pair = fx.pairs.find((p) => p.id === pairId) ?? fx.pairs[0];
@@ -312,6 +316,7 @@ export async function runSolverUnwind(payload: {
   permit: { deadline: string };
   permitSig: Hex;
 }) {
+  assertFork('solver unwind');
   const D = loadLiveDeployments();
   const { publicClient, wallet, account } = makeClients(SOLVER_PK);
 
@@ -362,6 +367,7 @@ export async function runSolverUnwind(payload: {
 }
 
 export async function runForkResolve(edgeId: Hex, leg: 'A' | 'B', payouts: [number, number]): Promise<DemoResponse> {
+  assertFork('fork resolve');
   const D = loadLiveDeployments();
   const { publicClient } = makeClients();
   const edge = await publicClient.readContract({
@@ -391,6 +397,7 @@ export async function runForkResolve(edgeId: Hex, leg: 'A' | 'B', payouts: [numb
 }
 
 export async function runKeeperSettle(edgeId: Hex): Promise<DemoResponse> {
+  assertFork('keeper settle');
   const D = loadLiveDeployments();
   const { publicClient, wallet, account } = makeClients(DEPLOYER_PK);
   const hash = await wallet!.writeContract({
@@ -406,13 +413,16 @@ export async function runKeeperSettle(edgeId: Hex): Promise<DemoResponse> {
 }
 
 export async function runFlashCrash(pct: number): Promise<DemoResponse> {
+  assertFork('flash crash');
   const D = loadLiveDeployments();
+  const lender = D.mockLendingVault;
+  if (!lender) throw new Error('mockLendingVault missing from deployments.json — re-run ./scripts/deploy-fork.sh');
   const { publicClient, wallet: traderWallet, account: traderAccount } = makeClients(TRADER_PK);
   const { wallet: deployerWallet, account: deployerAccount } = makeClients(DEPLOYER_PK);
   const txs: TxRef[] = [];
 
   const loan = await publicClient.readContract({
-    address: D.mockLendingVault,
+    address: lender,
     abi: MOCK_LENDING_ABI,
     functionName: 'loans',
     args: [traderAccount!.address],
@@ -422,7 +432,7 @@ export async function runFlashCrash(pct: number): Promise<DemoResponse> {
     const openHash = await traderWallet!.writeContract({
       account: traderAccount!,
       chain: forkChain,
-      address: D.mockLendingVault,
+      address: lender,
       abi: MOCK_LENDING_ABI,
       functionName: 'openLoan',
       args: [86_956_522n, 50_000_000n],
@@ -435,7 +445,7 @@ export async function runFlashCrash(pct: number): Promise<DemoResponse> {
   const priceHash = await deployerWallet!.writeContract({
     account: deployerAccount!,
     chain: forkChain,
-    address: D.mockLendingVault,
+    address: lender,
     abi: MOCK_LENDING_ABI,
     functionName: 'setMockPrice',
     args: [crashedPrice],
@@ -443,7 +453,7 @@ export async function runFlashCrash(pct: number): Promise<DemoResponse> {
   txs.push(await waitTx(publicClient, priceHash, `setMockPrice (-${pct}%)`));
 
   const ltv = await publicClient.readContract({
-    address: D.mockLendingVault,
+    address: lender,
     abi: MOCK_LENDING_ABI,
     functionName: 'currentLtvBps',
     args: [traderAccount!.address],
@@ -452,7 +462,7 @@ export async function runFlashCrash(pct: number): Promise<DemoResponse> {
     const liqHash = await deployerWallet!.writeContract({
       account: deployerAccount!,
       chain: forkChain,
-      address: D.mockLendingVault,
+      address: lender,
       abi: MOCK_LENDING_ABI,
       functionName: 'liquidate',
       args: [traderAccount!.address],
@@ -463,29 +473,23 @@ export async function runFlashCrash(pct: number): Promise<DemoResponse> {
 }
 
 export async function runV4Swap(amountUsdc: bigint): Promise<DemoResponse> {
+  assertFork('v4 swap');
   const D = loadLiveDeployments();
   if (!D.v4SwapRouter || !D.utilizationFeeHook) {
     throw new Error('Uniswap v4 hook/router not in deployments.json — re-run ./scripts/deploy-fork.sh');
   }
   const { publicClient, wallet, account } = makeClients(DEPLOYER_PK);
-  const sPoly = D.sPolyUSDC;
-  const usdc = D.usdcE;
-  const sPolyIsToken0 = sPoly.toLowerCase() < usdc.toLowerCase();
-  const shares = amountUsdc * 1_000_000n; // 6-dec USDC -> 12-dec sPolyUSDC
+  const { shares, args } = v4ExitSwapArgs(D.sPolyUSDC, D.usdcE, D.utilizationFeeHook, amountUsdc);
 
   const approveHash = await wallet!.writeContract({
     account: account!,
     chain: forkChain,
-    address: sPoly,
+    address: D.sPolyUSDC,
     abi: ERC20_ABI,
     functionName: 'approve',
     args: [D.v4SwapRouter, shares],
   });
   await publicClient.waitForTransactionReceipt({ hash: approveHash });
-
-  const poolKey = sPolyIsToken0
-    ? { currency0: sPoly, currency1: usdc, fee: DYNAMIC_FEE_FLAG, tickSpacing: 60, hooks: D.utilizationFeeHook }
-    : { currency0: usdc, currency1: sPoly, fee: DYNAMIC_FEE_FLAG, tickSpacing: 60, hooks: D.utilizationFeeHook };
 
   const swapHash = await wallet!.writeContract({
     account: account!,
@@ -493,16 +497,7 @@ export async function runV4Swap(amountUsdc: bigint): Promise<DemoResponse> {
     address: D.v4SwapRouter,
     abi: V4_SWAP_ROUTER_ABI,
     functionName: 'swap',
-    args: [
-      poolKey,
-      {
-        zeroForOne: sPolyIsToken0,
-        amountSpecified: -shares,
-        sqrtPriceLimitX96: sPolyIsToken0 ? MIN_SQRT_PRICE_PLUS_1 : MAX_SQRT_PRICE_MINUS_1,
-      },
-      { takeClaims: false, settleUsingBurn: false },
-      '0x',
-    ],
+    args,
   });
   const tx = await waitTx(publicClient, swapHash, 'v4 swap (sPolyUSDC → USDC.e)');
   return { mode: 'fork', txs: [tx] };
