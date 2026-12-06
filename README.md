@@ -5,7 +5,7 @@
 
 **[Watch the demo video](https://www.youtube.com/watch?v=YhGvxGt_u84)** · **[Open the web app](https://polystrip-protocol.vercel.app/)**
 
-![The PolyStrip app on a Polygon Mainnet fork: the Strip page, where $1.15 per pair puts only $0.15 at risk and $100 stripped pays $654](./docs/images/app-strip.png)
+![The PolyStrip app on a Polygon Mainnet fork: the Strip page, where $1.15 per pair puts only $0.15 at risk and $100 stripped pays $654](./docs/images/app-strip.png?v=2)
 
 ---
 
