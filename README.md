@@ -40,49 +40,7 @@ PolyStrip is a permissionless cash-stripping protocol for prediction markets. Ad
 
 ## How it works
 
-```mermaid
-flowchart LR
-  subgraph PM["Real Polygon Mainnet Contracts (Chain ID 137 · Tested Locally on Fork)"]
-    CTF["Gnosis CTF\n0x4D97...6045"]
-    UMA["UmaCtfAdapter\n0x6507...2A7"]
-    OOV3["UMA OOv3\n0x5953...AD3D"]
-    V4PM["Uniswap v4 PoolManager\n0x6736...5cD6"]
-  end
-
-  subgraph CORE["PolyStrip Core Contracts"]
-    REG["ImplicationRegistry\n(Warmup + EIP-712 Quotes)"]
-    ARB["FastChallengeArbitrator\n/ UmaOov3Arbitrator"]
-    VAULT["PolyStripVault\n(strip / recombine / settle)"]
-    ADAPT["LegacyCtfAdapter\n(Virtualized Redemptions)"]
-    CREDIT["TranchedCreditVault\n(sPolyUSDC + jPolyUSDC)"]
-    ROUTER["IntentUnwindRouter\n(Gasless EIP-712 + Permit)"]
-    HOOK["UtilizationFeeHook\n(Dynamic beforeSwap Fee)"]
-  end
-
-  subgraph AGENTS["Autonomous AI Agent Economy"]
-    DISC["Discovery Agent"]
-    HUNT["Hunter Agent\n(9-Class Trap Auditor)"]
-    SOLV["Exit Solver Agent"]
-    KEEP["Settlement Keeper"]
-  end
-
-  WEB["Next.js Paper-Ledger UI\n(apps/web)"]
-
-  DISC -->|"proposeEdge / activateEdge"| REG
-  HUNT -->|"read ancillaryData"| UMA
-  HUNT -->|"challengeEdge + witness"| REG
-  REG <--> ARB
-  ARB -.-> OOV3
-  VAULT --> ADAPT --> CTF
-  VAULT <--> CREDIT
-  ROUTER --> VAULT
-  SOLV -->|"fillUnwind"| ROUTER
-  KEEP -->|"settleEdge"| VAULT
-  HOOK -->|"utilization()"| CREDIT
-  V4PM <--> HOOK
-  WEB <--> CORE
-  WEB <--> AGENTS
-```
+![How PolyStrip works. 01: the Discovery agent proposes a pair to the ImplicationRegistry, and the Hunter agent reads Polymarket's English rules on UmaCtfAdapter and challenges bad pairs. 02: once a pair is approved, the trader strips YES(B) + NO(A) in PolyStripVault for pSpread, and the Senior and Junior credit vault advances $0.99 against the $1.00 USDC.e collateral. 03: traders can exit early through an EIP-712 intent or the Uniswap v4 hook. 04: at expiry the vault redeems the CTF tokens after UMA resolves the markets.](./docs/images/how-it-works.png)
 
 | Contract | Job |
 | --- | --- |
