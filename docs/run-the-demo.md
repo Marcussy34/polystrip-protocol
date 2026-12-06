@@ -65,7 +65,7 @@ Executes all 9 onchain steps automatically: careless trap proposal → Hunter au
 
 ### Stage 2: Deploy Live to Polygon Mainnet (`Chain ID 137`, Phase 7)
 
-After all local tests and fork rehearsals pass green, Phase 7 in [IMPLEMENTATION_PLAN.md](../IMPLEMENTATION_PLAN.md) promotes the exact same contracts to live Polygon Mainnet (`Chain ID 137`):
+After all local tests and fork rehearsals pass green, Phase 7 in [IMPLEMENTATION_PLAN.md](./specs/IMPLEMENTATION_PLAN.md) promotes the exact same contracts to live Polygon Mainnet (`Chain ID 137`):
 
 1. **Preflight live Polygon Mainnet dependencies:** Confirm `chain-id == 137`, live `UmaCtfAdapter` (`0x6507...`), `OOv3` minimum bond (`500e6`), Uniswap v4 `PoolManager` (`0x6736...`), and unresolved Dec 6 / Dec 7 V1 daily ETH markets (`PRD.md` Appendix B1b).
 2. **Deploy & verify with fresh funded keys (never Anvil keys):** Broadcast `DeployMainnet.s.sol` (`$50 USDC.e` vault cap, `$5` bond, 5-minute real onchain warmup, no `MockLendingVault`) with `--verify` to PolygonScan, seed `$35 Senior / $15 Junior`, and initialize the live `sPolyUSDC / USDC.e` Uniswap v4 pool.

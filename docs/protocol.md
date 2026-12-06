@@ -1,6 +1,6 @@
 # PolyStrip protocol deep dive
 
-The detail behind the [README](../README.md). The full spec, with every formula, contract and test plan, is [PRD.md](../PRD.md).
+The detail behind the [README](../README.md). The full spec, with every formula, contract and test plan, is [PRD.md](./specs/PRD.md).
 
 ## 0. Worked example: why the $1.00 floor is locked
 

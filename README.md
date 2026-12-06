@@ -30,7 +30,7 @@ PolyStrip is a permissionless cash-stripping protocol for prediction markets. Ad
 3. **Exit.** Traders exit early by signing a gasless intent, which an Exit Solver agent fills. Savers in the credit vault exit through a Uniswap v4 pool whose fee rises with vault utilization.
 4. **Settle.** When Polymarket resolves both markets, a Keeper settles the pair. The credit vault is repaid, and `pSpread` holders claim their upside. If a market resolves 50/50, the Junior tranche absorbs the loss first and Senior savers stay whole.
 
-"Up to 22x" is the top of the live Dec 4 ETH ladder (the $1,700 to $1,800 range). The math is in [docs/protocol.md](./docs/protocol.md) and [PRD.md](./PRD.md) Section 2.1.
+"Up to 22x" is the top of the live Dec 4 ETH ladder (the $1,700 to $1,800 range). The math is in [docs/protocol.md](./docs/protocol.md) and [PRD.md](./docs/specs/PRD.md) Section 2.1.
 
 ## The app
 
@@ -132,7 +132,7 @@ PolyStrip is our team's work. We came up with the idea, designed the protocol, a
 
 1. **Idea (team):** The idea came from our team: unlock the guaranteed `$1.00` floor that sits frozen inside logically linked prediction market bets.
 2. **Problem validation (team, AI-assisted research):** Before writing code, we used AI research agents to gather evidence: onchain volumes, existing fixes (NegRisk, Collateral Return, price-based lending) and their limits. We then ran adversarial AI reviews that tried to argue the problem was not real or not worth solving. We checked the sources ourselves and made the call to build.
-3. **Specs and planning (team, AI-assisted drafting):** We designed the protocol, the agent game theory and the demo plan. AI helped draft and review the written specs. Per ETHGlobal rules, every planning artifact is committed here: [PRD.md](./PRD.md), [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) and [frontend_handoff.md](./frontend_handoff.md).
+3. **Specs and planning (team, AI-assisted drafting):** We designed the protocol, the agent game theory and the demo plan. AI helped draft and review the written specs. Per ETHGlobal rules, every planning artifact is committed here: [PRD.md](./docs/specs/PRD.md), [IMPLEMENTATION_PLAN.md](./docs/specs/IMPLEMENTATION_PLAN.md) and [frontend_handoff.md](./docs/specs/frontend_handoff.md).
 4. **Build (team, AI-assisted coding):** We split the work across contracts, agents and the web app, and each of us owned a part. AI coding assistants helped with Solidity scaffolding, Foundry test generation, agent runtime scripts and frontend UI components. We set the architecture, reviewed and tested every change, and verified the flows on a Polygon Mainnet fork.
 5. **Pitch and demo (team):** We tell the story and present the demo in our own voices. AI tools helped lay out the slides and add captions to the video.
 
@@ -142,9 +142,9 @@ PolyStrip is our team's work. We came up with the idea, designed the protocol, a
 | --- | --- |
 | [Protocol deep dive](./docs/protocol.md) | Cash-stripping math, a $100 worked example, the junior-first loss waterfall, the agents and the fee curve |
 | [Run the demo](./docs/run-the-demo.md) | Setup, the live-market fork, the click-by-click demo, every test suite and gas numbers, and the Mainnet plan |
-| [Product spec (PRD)](./PRD.md) | The full protocol spec: research, math, contracts, agent game theory and the test plan |
-| [Implementation plan](./IMPLEMENTATION_PLAN.md) | How we planned and built it, phase by phase |
-| [Frontend brief](./frontend_handoff.md) | The original brief for the web app (kept as a planning record) |
+| [Product spec (PRD)](./docs/specs/PRD.md) | The full protocol spec: research, math, contracts, agent game theory and the test plan |
+| [Implementation plan](./docs/specs/IMPLEMENTATION_PLAN.md) | How we planned and built it, phase by phase |
+| [Frontend brief](./docs/specs/frontend_handoff.md) | The original brief for the web app (kept as a planning record) |
 | [Web app README](./apps/web/README.md) | Web app setup and code layout |
 | [Uniswap v4 feedback](./FEEDBACK.md) | What worked and what we would improve in Uniswap v4 |
 | [Pitch deck](./pitch/polystrip-pitch.pptx) | The final pitch deck, with sources in the speaker notes |
