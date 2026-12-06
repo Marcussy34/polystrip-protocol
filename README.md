@@ -118,7 +118,8 @@ polystrip-protocol/
 ├── packages/shared/            # ABIs, EIP-712 signers, 9-class parser, fork fixtures, deployments.json
 ├── agents/polystrip-agents/    # Discovery, Hunter, Solver, Keeper, ForkResolve, 19-case eval suite
 ├── apps/web/                   # Next.js 15 paper-ledger UI (Spectral + IBM Plex, 9 fork API routes)
-└── scripts/                    # fork-start.sh, deploy-fork.sh, demo-run.sh
+├── scripts/                    # fork-start.sh, deploy-fork.sh, demo-run.sh
+└── pitch/polystrip-pitch.pptx  # Final pitch deck
 ```
 
 ---
@@ -272,4 +273,12 @@ Snapshot highlights (full output in [`contracts/.gas-snapshot`](./contracts/.gas
 
 ## 8. AI Usage Disclosure
 
-Per ETHGlobal rules, all planning specifications ([PRD.md](./PRD.md), [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md), [frontend_handoff.md](./frontend_handoff.md)) are committed in this repository. AI coding assistants were used to assist with spec drafting, Solidity contract scaffolding, Foundry test generation, agent runtime scripts, and frontend UI components, with human architectural direction, security review, and live Polygon fork verification at every step.
+PolyStrip is our team's work. We came up with the idea, designed the protocol, and built and tested the product ourselves. AI tools assisted us along the way, so a small team could finish a full product in a 72-hour build. They did not create the project.
+
+**How we built it, and where AI assisted:**
+
+1. **Idea (team):** The idea came from our team: unlock the guaranteed `$1.00` floor that sits frozen inside logically linked prediction market bets.
+2. **Problem validation (team, AI-assisted research):** Before writing code, we used AI research agents to gather evidence: onchain volumes, existing fixes (NegRisk, Collateral Return, price-based lending) and their limits. We then ran adversarial AI reviews that tried to argue the problem was not real or not worth solving. We checked the sources ourselves and made the call to build.
+3. **Specs and planning (team, AI-assisted drafting):** We designed the protocol, the agent game theory and the demo plan. AI helped draft and review the written specs. Per ETHGlobal rules, every planning artifact is committed here: [PRD.md](./PRD.md), [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) and [frontend_handoff.md](./frontend_handoff.md).
+4. **Build (team, AI-assisted coding):** We split the work across contracts, agents and the web app, and each of us owned a part. AI coding assistants helped with Solidity scaffolding, Foundry test generation, agent runtime scripts and frontend UI components. We set the architecture, reviewed and tested every change, and verified the flows on a Polygon Mainnet fork.
+5. **Pitch and demo (team):** We tell the story and present the demo in our own voices. AI tools helped lay out the slides and add captions to the video.
