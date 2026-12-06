@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { MoreHorizontal, RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { CHAIN_LABEL, IS_MAINNET, MOCK_MODE, demoTrader } from '@/lib/chain';
+import { CHAIN_LABEL, IS_MAINNET, demoTrader } from '@/lib/chain';
 import { WalletButton } from './WalletButton';
 import { toNum, usdN } from '@/lib/format';
 import { useAction, useP } from '@/hooks/useProtocol';
@@ -95,8 +95,8 @@ export function TopNav() {
         </nav>
         <div className="ml-auto flex items-center gap-3">
           <span className="num inline-flex h-9 items-center gap-2 rounded-md border border-ink bg-raised px-3 text-[14px] text-ink">
-            <span className={cn('size-2.5 rounded-full', MOCK_MODE ? 'animate-pulse-dot bg-crimson' : 'bg-mint ring-2 ring-cyan')} />
-            {IS_MAINNET ? CHAIN_LABEL : 'Polygon Fork'}{MOCK_MODE && <span className="text-crimson"> · MOCK</span>}
+            <span className="size-2.5 rounded-full bg-mint ring-2 ring-cyan" />
+            {IS_MAINNET ? CHAIN_LABEL : 'Polygon Fork'}
           </span>
           <WalletButton />
           <span className="num text-[14px] text-dim">
