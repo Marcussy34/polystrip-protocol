@@ -1,0 +1,25 @@
+# Keep secrets, local chain state and build output out of `vercel deploy` uploads.
+.env
+**/.env
+**/.env.local
+**/.env.*.local
+.fork-snapshot-id
+.live-fork-block
+.live-fork-snapshot-id
+anvil-state.json
+anvil-live-state.json
+anvil-state.*.json
+packages/shared/src/deployments.live-fork.json
+contracts/broadcast
+contracts/cache
+contracts/dry-run
+contracts/out
+contracts/lib
+node_modules
+**/node_modules
+apps/web/.next
+**/*.tsbuildinfo
+.claude
+design
+design-scan-output
+pitch
