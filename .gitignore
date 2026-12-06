@@ -29,3 +29,5 @@ packages/shared/src/deployments.live-fork.json
 # OS / Editor
 .DS_Store
 *.log
+.vercel
+.env*.local
