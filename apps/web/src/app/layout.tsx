@@ -13,7 +13,7 @@ const spectral = Spectral({ subsets: ['latin'], weight: ['400'], variable: '--fo
 
 export const metadata: Metadata = IS_MAINNET
   ? { title: 'PolyStrip · Polygon Mainnet', description: 'Pendle for Polymarket, policed by AI agents — live on Polygon Mainnet (137).' }
-  : { title: 'PolyStrip · Simulation', description: 'Pendle for Polymarket, policed by AI agents — Polygon fork simulation.' };
+  : { title: 'PolyStrip · Polygon Mainnet fork', description: 'Pendle for Polymarket, policed by AI agents — on a Polygon Mainnet fork with the real Polymarket V1 contracts.' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
