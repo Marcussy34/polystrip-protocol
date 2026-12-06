@@ -4,12 +4,12 @@ This folder is a snapshot of the PolyStrip pitch deck built as a claude.ai Slide
 The live, editable deck is the artifact itself. These files are kept for history and review.
 
 - Artifact: https://claude.ai/artifact/RNP2Gq5MWuaryArATnkanZ
-- Snapshot of artifact version `1796493725-993f` (Dec 6, 2026)
+- Snapshot of artifact version `1796560085-e354` (Dec 6, 2026)
 - Logo: the perforated-ticket mark from `apps/web/src/components/shell/TopNav.tsx`.
 - Theme: matches `apps/web/src/app/globals.css` ("paper ledger": Spectral, IBM Plex Sans, IBM Plex Mono, 87/13 floor-spread rule)
 - Positioning: a cash-stripping protocol for onchain prediction markets, with Polymarket as the first live integration.
 - Editable export for anyone without Claude: [`../polystrip-pitch.pptx`](../polystrip-pitch.pptx) (PowerPoint, Keynote or Google Slides). It uses IBM Plex fonts; install them or the app substitutes a similar face.
-- The pptx was exported from this same version (`1796493725-993f`).
+- The pptx was exported from this same version (`1796560085-e354`).
 
 ## Files
 
@@ -25,10 +25,10 @@ The live, editable deck is the artifact itself. These files are kept for history
 2. `hook`: $1.8B onchain 7-day volume, $110,000 locked vs $10,000 at risk, "Why is a guaranteed dollar frozen?" (0:08)
 3. `trap`: Problem 01, the capital trap (Polymarket ladder screenshot, plus "1M+ implication pairs" scale band) (0:10)
 4. `fail`: Problem 02, why existing solutions fail (NegRisk, V2 Collateral Return, price-based loans) (0:24)
-5. `english`: Problem 03, why smart contracts alone can't fix it (Polymarket Rules screenshot, plus the 42.7% AI audit rate) (0:35)
+5. `english`: Problem 03, plain-English rules a contract can't read (Polymarket Rules screenshot, plus the 42.7% AI audit rate) (0:35)
 6. `solution`: IS A / WHERE / AND (0:46)
 7. `how`: architecture diagram (icons, contract and function names) (1:00)
-8. `roadmap`: "Polymarket first. Every onchain market next." with venue logos (1:08)
+8. `roadmap`: "Polymarket first. Every onchain market next." with venue logos; M3 is all 1.9M logical relations (1:08)
 9. `demo`: "Demo." divider, with the live run sheet in its notes (1:17 to 2:47)
 10. `close`: closing line (2:47 to 2:52)
 11. `appx-compare`, `appx-fee`, `appx-upgrade`, `appx-sources`: appendix for Q&A only
